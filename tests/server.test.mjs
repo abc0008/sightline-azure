@@ -155,3 +155,16 @@ test("on Azure with sign-in switched off, a made-up user header is ignored", asy
   const { base } = await start(4714, { WEBSITE_SITE_NAME: "x", WEBSITE_AUTH_ENABLED: "False" });
   assert.equal((await fetch(`${base}/api/store`, { headers: { ...own, "x-ms-client-principal-id": "a" } })).status, 401);
 });
+
+test("a page that one person opened cannot save to the next person's account", async () => {
+  const as = (who, more = {}) => ({ ...own, "content-type": "application/json", "x-ms-client-principal-id": who, ...more });
+  const id = async (who) => (await (await fetch(`${azure.base}/api/status`, { headers: as(who) })).json()).user;
+  const [cara, dan] = [await id("cara"), await id("dan")];
+  assert.match(cara, /^[0-9a-f]{32}$/);
+  assert.notEqual(cara, dan);
+  assert.equal(await (await fetch(`${azure.base}/api/status`)).json().then((s) => s.user), null);
+  const save = (who, opened) => fetch(`${azure.base}/api/store/report-x`, { method: "PUT", headers: as(who, { "x-sightline-user": opened }), body: "{}" });
+  assert.equal((await save("cara", cara)).status, 200);
+  assert.equal((await save("dan", cara)).status, 401);
+  assert.equal((await (await fetch(`${azure.base}/api/store`, { headers: as("dan") })).json()).docs.length, 0);
+});

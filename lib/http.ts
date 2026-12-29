@@ -1,4 +1,5 @@
 /* Who is asking, and safe reading of what they sent. */
+import { createHash } from "node:crypto";
 import { authMode } from "./settings";
 
 export class HttpError extends Error {
@@ -19,11 +20,19 @@ export function userId(req: Request): string | null {
   return req.headers.get("x-ms-client-principal-id")?.trim() || null;
 }
 
-/** Signed in, and sent by this app's own page: another site cannot add the x-sightline header. */
+/** The user's id as the page sees it. The page labels what the browser keeps with it, so the next person to sign in does not get it. */
+export const pageId = (user: string) => createHash("sha256").update(`sightline:${user}`).digest("hex").slice(0, 32);
+
+/**
+ * Signed in, and sent by this app's own page: another site cannot add the x-sightline header.
+ * The page also says whose it is. If someone else has signed in since it opened, its reports must not go to their account.
+ */
 export function requireUser(req: Request): string {
   if (req.headers.get("x-sightline") !== "1") throw new HttpError(403, "not_allowed");
   const id = userId(req);
   if (!id) throw new HttpError(401, "session_expired");
+  const opened = req.headers.get("x-sightline-user");
+  if (opened !== null && opened !== pageId(id)) throw new HttpError(401, "session_expired");
   return id;
 }
 

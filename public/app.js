@@ -44,11 +44,17 @@ function smImages(){SMIMG=null;if(!SM||typeof SM.limits!=="function")return;Prom
 function acct(){var m=document.body.dataset.mode;return !!(CLD.col&&(m==="owner"||m==="member"))}
 
 /* ---------- saved state: an adapter over localStorage with an in-memory fallback (D2) ---------- */
+/* On a server with sign-in, reports and the brand kit are kept under the signed-in person's id, so the next person to use this browser
+   does not see them or save them to their own account. Until the server says who is signed in, they stay in memory only: see claim(). */
+var LS="exhibit-a.v1",KITKEY="exhibit-a.brand.v1";
+var OWN=CL&&CL.owner&&!LOCK?{id:null,failed:false}:null;
+function ownKey(k){return OWN&&OWN.id&&(k===LS||k===KITKEY)?k+":"+OWN.id:k}
+function held(k){return !!OWN&&OWN.id===null&&(k===LS||k===KITKEY)}
 var KV={mem:{},ok:null,
-  get:function(k){if(LOCK&&!Object.prototype.hasOwnProperty.call(KV.mem,k))return null;if(Object.prototype.hasOwnProperty.call(KV.mem,k))return KV.mem[k];try{var v=localStorage.getItem(k);return typeof v==="string"?v:null}catch(e){KV.ok=false;return null}},
+  get:function(k){if((LOCK||held(k))&&!Object.prototype.hasOwnProperty.call(KV.mem,k))return null;if(Object.prototype.hasOwnProperty.call(KV.mem,k))return KV.mem[k];try{var v=localStorage.getItem(ownKey(k));return typeof v==="string"?v:null}catch(e){KV.ok=false;return null}},
   /* the full value always stays in memory; a failed write never changes what the page holds */
-  set:function(k,v,smaller){KV.mem[k]=v;if(LOCK)return true;try{localStorage.setItem(k,v);KV.ok=true;return true}catch(e){if(smaller!=null){try{localStorage.setItem(k,smaller);KV.ok="partial";return false}catch(e2){}}KV.ok=false;return false}}};
-var LS="exhibit-a.v1",MAXR=12,store={theme:C.DEFAULT,by:"",recent:[]};
+  set:function(k,v,smaller){KV.mem[k]=v;if(LOCK||held(k))return true;try{localStorage.setItem(ownKey(k),v);KV.ok=true;return true}catch(e){if(smaller!=null){try{localStorage.setItem(ownKey(k),smaller);KV.ok="partial";return false}catch(e2){}}KV.ok=false;return false}}};
+var MAXR=12,store={theme:C.DEFAULT,by:"",recent:[]};
 try{var raw=JSON.parse(KV.get(LS)||"null");if(raw&&typeof raw==="object")store=cleanStore(raw)}catch(e){}
 function validSnap(s){return !!(s&&typeof s==="object"&&s.rep&&Array.isArray(s.rep.findings)&&Array.isArray(s.ids)&&typeof s.title==="string")}
 function cleanStore(r){var o={theme:C.THEMES[r.theme]||r.theme==="brand"?r.theme:C.DEFAULT,by:typeof r.by==="string"?r.by.slice(0,60):"",recent:[],history:r.history!==false};
@@ -85,6 +91,7 @@ function saveState(){
   var owner=acct(),msg="",retry=false;
   if(owner){msg=CLD.state==="saving"?"Saving…":CLD.state==="error"?"Not saved on the server.":CLD.state==="saved"?"Saved on the server.":"";retry=CLD.state==="error"}
   if(KV.ok===false&&!(owner&&CLD.state==="saved"))msg=(msg?msg+" ":"")+"This browser is not keeping reports (its storage is turned off). Publish a report to keep it.";
+  if(OWN&&OWN.failed)msg="The server did not answer, so your reports are not being kept. Publish a report to keep it, or reload to try again.";
   t.textContent=msg;box.hidden=!msg;r.hidden=!retry;
 }
 $("saveRetry").addEventListener("click",function(){store.recent.forEach(function(s){CLD.q[s.id]=1});CLD.q.__settings=1;if(KIT.at)CLD.q.__brand=1;cloudFlush()});
@@ -92,7 +99,7 @@ $("saveRetry").addEventListener("click",function(){store.recent.forEach(function
 /* ---------- the brand kit: colors, logo, cover and footer (brand-colors, logo-intake, letterhead, footer-controls, kit-in-account) ----------
    One kit per browser (KV, its own key) and, in the owner's copy, one "brand" document in the account. The theme stays a string id:
    "brand" means the kit's colors (or, for a reopened report, the colors saved with it). Every value here is untrusted when read back. */
-var KITKEY="exhibit-a.brand.v1",MARKS=["","Internal","Confidential","Client confidential"],LASTLOGO={};
+var MARKS=["","Internal","Confidential","Client confidential"],LASTLOGO={};
 var DEMOS=[{name:"Halden & Moss",brand:"#14706a",secondary:"#c9a227",font:"serif"},{name:"Kestrel Yard",brand:"#e8a317",secondary:"#22313f",font:"sans"},{name:"Brindlewood Health",brand:"#6b3fa0",secondary:"#2e9c8f",font:"serif"}]; /* invented names */
 var ABOUT=null; /* the report whose "Data quality and method" is open */
 function freshKit(){return {brand:null,secondary:null,tokens:null,notes:[],name:"",demo:false,logo:null,logoSrc:null,clientLogo:null,clientLogoSrc:null,sugs:[],cover:"classic",footer:"",marker:"",draft:false,preparedFor:"",font:"office",at:0,pending:null,kept:null,cloudSmall:false,team:false}}
@@ -2143,8 +2150,25 @@ function openPublished(){openSnapshot(LOCK.snap);$("title").readOnly=true;$("tit
 var MODEKEY="exhibit-a.mode:"+location.host+location.pathname;
 function setMode(m,keep){document.body.dataset.mode=m;if(keep)KV.set(MODEKEY,m);saveState()}
 function withTimeout(p,ms){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej({code:"slow"})},ms)})])}
+/* the server has said who is signed in ("" is nobody): open what this browser keeps for them, and add anything made since the page opened */
+function claim(id){
+  if(typeof id!=="string"){OWN.failed=true;saveState();return}
+  var made=store,kit=KIT.at||kitActive()?KV.mem[KITKEY]:null,o=null;OWN.id=id;delete KV.mem[LS];delete KV.mem[KITKEY];
+  if(id)try{Object.keys(localStorage).forEach(function(k){[LS,KITKEY].forEach(function(b){if(k.indexOf(b+":")===0&&k!==b+":"+id)localStorage.removeItem(k)})})}catch(e){}
+  try{o=JSON.parse(KV.get(LS)||"null")}catch(e){}
+  store=cleanStore(o&&typeof o==="object"?o:{});merge(made.recent);
+  if(made.theme!==C.DEFAULT)store.theme=made.theme;if(made.by)store.by=made.by;if(made.history===false)store.history=false;
+  if(made.recent.length||made.by||made.theme!==C.DEFAULT||made.history===false)persist();
+  if(kit)KV.set(KITKEY,kit);else loadKitStored();
+  if(V){if(!V.by&&store.by){V.by=store.by;$("by").value=V.by;dateLine()}if(V.sample&&V.theme!==store.theme)applyTheme(store.theme)}
+  if($("sNew").open)buildRecents();
+}
 function initCloud(){
   if(LOCK)return;
+  if(OWN){CL.owner.then(claim,function(){claim(null)}).then(startCloud);return}
+  startCloud();
+}
+function startCloud(){
   if(location.hash==="#visitor")return;
   if(KV.get(MODEKEY)==="owner")setMode("owner");
   capUse("user").then(function(user){
