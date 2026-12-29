@@ -1,0 +1,32 @@
+# Builds, tests and deploys to App Service. It runs only when you start it from the Actions tab.
+# Set up first: repository variables AZURE_WEBAPP_NAME, AZURE_CLIENT_ID, AZURE_TENANT_ID and AZURE_SUBSCRIPTION_ID,
+# and a federated credential for this repository (OpenID Connect), so that no password is stored in GitHub:
+# https://learn.microsoft.com/azure/app-service/deploy-github-actions
+name: Deploy to Azure
+on:
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run package
+      - run: npm test
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          package: dist/sightline-azure.zip

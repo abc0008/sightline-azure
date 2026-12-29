@@ -1,0 +1,3 @@
+/* For App Service's health check. */
+export const dynamic = "force-dynamic";
+export const GET = () => Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });

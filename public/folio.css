@@ -1,0 +1,865 @@
+/* Sightline folio, second edition: the report as a book on a green linen desk (folio.js draws it from the live report).
+   The left page is one drawing made from the computed facts (plates.js); the right page is the claim and its challenge.
+   Fonts and the cloth grain (--linen) come from folio-assets.css.
+   Everything is scoped to #folio and to the folio dialogs (dialog.fdlg), so the classic report below keeps its own styles. */
+
+/* ---------- the page around the folio ---------- */
+body:not(.nofolio) .bar,body:not(.nofolio) .hero,body:not(.nofolio) .tag{display:none!important}
+body.nofolio #folio{display:none!important}
+body.folio-on .dock{transition:opacity .25s,transform .25s,visibility .25s}
+body.folio-on.fdesk-in .dock{opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,24px)}
+@media print{#folio,dialog.fdlg{display:none!important}}
+
+/* ---------- tokens ---------- */
+#folio,dialog.fdlg{
+ --face:Calibri,Carlito,"Segoe UI",Arial,sans-serif;--print:var(--face);--num:var(--face);
+ --paper:#ffffff;--ink:#23303c;--mute:#5f666c;--line:#d5dade;--red:#0074c4;--gold:var(--hl);--field:#ffffff;--edge:#8f9aa4;--ok:#2b7230;--body:#46515a;--wash:#edf3f8;
+ --sway:.09;--d1:#fbfcfd;--d2:#eceff2;--d3:#dce1e6;--dk:#0e2841;--dk2:#45576a;--dl:#0e284126;--dl2:#0e284155;--dh:#0e284110;--hl:#0074c4;--spot:#0074c4;--cta:#0074c4;--ctah:#0a5f9b;--ctai:#ffffff;--pill:#0e2841;--pilli:#ffffff;--pillh:#1c4a74;
+ --b1:#0a1d30;--b2:#2f6592;--b3:#17395a;--b4:#071524;--e1:#c3c8cd;--e2:#f2f4f6;--e3:#a9b0b7;--e4:#e0e4e8;--weight:700;
+ --u:1cqw;--title-font:Calibri,Carlito,"Segoe UI",sans-serif;--cover-size:calc(7*var(--u));--headline-size:calc(4.3*var(--u));--tracking:-0.022em;--lead:0.95;--headline-lead:1.02}
+:is(#folio,dialog.fdlg)[data-font="0"],#folio .font-pick[data-font="0"]{--title-font:Calibri,Carlito,"Segoe UI",sans-serif;--cover-size:calc(7*var(--u));--headline-size:calc(4.3*var(--u));--tracking:-0.022em;--lead:0.95;--headline-lead:1.02}
+:is(#folio,dialog.fdlg)[data-font="1"],#folio .font-pick[data-font="1"]{--title-font:"EB Garamond",Georgia,serif;--cover-size:calc(7.02*var(--u));--headline-size:calc(4.32*var(--u));--tracking:-0.034em;--lead:0.93;--headline-lead:0.99}
+:is(#folio,dialog.fdlg)[data-font="2"],#folio .font-pick[data-font="2"]{--title-font:"Bodoni Moda",Georgia,serif;--cover-size:calc(6.35*var(--u));--headline-size:calc(3.86*var(--u));--tracking:-0.045em;--lead:0.94;--headline-lead:1.04}
+:is(#folio,dialog.fdlg)[data-font="3"],#folio .font-pick[data-font="3"]{--title-font:"Bitter",Georgia,serif;--cover-size:calc(6.3*var(--u));--headline-size:calc(3.82*var(--u));--tracking:-0.037em;--lead:0.98;--headline-lead:1.06}
+:is(#folio,dialog.fdlg)[data-font="4"],#folio .font-pick[data-font="4"]{--title-font:"Fraunces",Georgia,serif;--cover-size:calc(6.7*var(--u));--headline-size:calc(3.91*var(--u));--tracking:-0.041em;--lead:0.96;--headline-lead:1.035}
+:is(#folio,dialog.fdlg)[data-font="5"],#folio .font-pick[data-font="5"]{--title-font:"Barlow Condensed",Arial,sans-serif;--cover-size:calc(7.52*var(--u));--headline-size:calc(4.62*var(--u));--tracking:-0.021em;--lead:0.96;--headline-lead:1.02}
+:is(#folio,dialog.fdlg)[data-weight="800"]{--weight:800}
+
+body[data-mood="dark"] :is(#folio,dialog.fdlg){--paper:#262626;--ink:#f2f2f2;--mute:#b5b8bb;--line:#454545;--red:#2f97e3;--field:#303030;--edge:#6b6e70;--ok:#7cc781;--body:#d3d5d6;--wash:#333638;
+ --sway:.25;--d1:#2b2d2f;--d2:#1f2021;--d3:#141414;--dk:#f2f2f2;--dk2:#c4c7c9;--dl:#ffffff26;--dl2:#ffffff55;--dh:#ffffff14;--hl:#80bae2;--spot:#5cb0ee;--cta:#2f97e3;--ctah:#5cb0ee;--ctai:#0a1626;--pill:#f2f2f2;--pilli:#1a1a1a;--pillh:#cbe3f5;
+ --b1:#0a1d30;--b2:#2f6592;--b3:#17395a;--b4:#071524;--e1:#4a4d50;--e2:#6a6e72;--e3:#393b3d;--e4:#585c5f}
+#folio .header .mood{min-width:44px;min-height:44px}
+#folio .header .mood .ic{width:20px;height:20px}
+body[data-mood="dark"] #folio .mood .moon,body:not([data-mood="dark"]) #folio .mood .sun{display:none}
+
+/* ---------- desk ---------- */
+#folio{margin:0 0 20px;overflow:clip;position:relative;isolation:isolate;background:radial-gradient(ellipse at 26% 0%,var(--d1) 0%,var(--d2) 41%,var(--d3) 89%);font:400 14px/1.46 var(--print);color:var(--ink);text-align:left;-webkit-font-smoothing:antialiased;font-synthesis:none;font-variant-numeric:normal}
+#folio *{box-sizing:border-box}
+#folio [hidden]{display:none!important}
+#folio :is(h1,h2,h3,h4,p,figure){margin:0;font:inherit;color:inherit;letter-spacing:inherit}
+#folio :is(button,input){margin:0;padding:0;appearance:none;font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0}
+#folio button{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;min-height:36px;cursor:pointer;line-height:1.2;border-radius:0;transition:color .18s,background-color .18s,transform .18s,border-color .18s}
+#folio button:active{transform:scale(.97)}
+#folio :focus-visible{outline:2px solid var(--spot);outline-offset:3px;border-radius:2px}
+#folio .ic{width:17px;height:17px;flex:none;vertical-align:middle}
+#folio .fill{flex:1;min-width:0}
+#folio .caps{font:700 13px/1.4 var(--num);text-transform:uppercase;letter-spacing:.09em}
+#folio .desk{position:relative;isolation:isolate;container:desk / inline-size;max-width:clamp(790px,119svh,1290px);margin:auto;color:var(--dk);padding-bottom:4px}
+#folio:before,#folio .sheet:after,#folio .flap:after{content:"";position:absolute;pointer-events:none;inset:0}
+#folio:before{background:var(--linen,none),repeating-linear-gradient(86deg,#ffffff0a 0px,transparent 1px 2px),repeating-linear-gradient(2deg,#0001 0,transparent 1px 3px);mix-blend-mode:overlay;opacity:.235;z-index:-1}
+#folio .sway{position:absolute;top:-12%;left:-7%;width:42%;filter:blur(8px);opacity:var(--sway);pointer-events:none;transform:rotate(13deg);z-index:-1}
+#folio .sway svg{width:100%;height:auto}
+
+/* ---------- toolbar ---------- */
+#folio .header{display:flex;align-items:center;gap:clamp(9px,1.85cqw,24px);margin-inline:4.2cqw;min-height:clamp(64px,8.2cqw,95px);border-bottom:1px solid var(--dl);outline:0}
+#folio .header button,#folio .under button{font:500 clamp(13px,1.43cqw,16px)/1.2 var(--print);color:var(--dk)}
+#folio .header .logotype{display:inline-block;white-space:nowrap;font-family:var(--title-font);font-style:normal;font-weight:var(--weight);letter-spacing:var(--tracking);font-size:clamp(21px,3.1cqw,39px);line-height:1.15}
+#folio .logotype b{display:inline-block;background:var(--cta);margin-left:2px;width:.17em;height:.17em;border-radius:50%}
+#folio .header .divider{width:1px;height:19px;background:var(--dl)}
+#folio .header .symbol{color:var(--spot);width:19px;height:19px}
+#folio .header .new{min-height:44px;color:var(--dk)}
+#folio .header .new .ic{color:var(--spot)}
+#folio .header .new:hover{color:var(--gold)}
+#folio .header .export{padding:0 clamp(12px,1.75cqw,22px);border-radius:5px;min-height:clamp(36px,4cqw,44px);background:var(--pill);color:var(--pilli);gap:13px;box-shadow:inset 0 1px 0 #fff6,0 1px 2px #1225}
+#folio .header button:hover,#folio .under button:hover,#folio .header [aria-expanded=true]{color:var(--gold)}
+#folio .header .export:hover{background:var(--pillh);color:var(--pilli)}
+
+/* ---------- edit tray: title style and the report's own tools ---------- */
+#folio .settings{color:var(--dk);margin-inline:4.2cqw;border-bottom:1px solid var(--dl);font-size:13px}
+#folio .type-press{display:flex;align-items:center;gap:13px;min-height:clamp(82px,9cqw,110px);border-bottom:1px solid var(--dl);color:var(--dk)}
+#folio .families{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));flex:1;align-self:stretch}
+#folio .type-press label{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;min-width:0;user-select:none;-webkit-user-select:none}
+#folio .type-press input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+#folio .type-press label:has(:focus-visible){outline:2px solid var(--gold);outline-offset:-2px}
+#folio .font-pick{flex-direction:column;gap:5px;padding:9px 0}
+#folio .font-pick .trial{font:var(--weight) clamp(18px,2.6cqw,34px)/1.16 var(--title-font);letter-spacing:var(--tracking)}
+#folio .font-pick .family{font:400 clamp(13px,1.4cqw,14px)/1.25 var(--print);color:var(--dk2);text-align:center;white-space:nowrap;letter-spacing:-.015em}
+#folio .font-pick:has(:checked){background:linear-gradient(0deg,var(--dh),transparent 95%);color:var(--hl)}
+#folio .font-pick:has(:checked) .family{color:var(--hl)}
+#folio .font-pick:has(:checked):after{content:"";height:2px;position:absolute;bottom:-1px;left:7%;width:86%;background:currentColor}
+#folio .font-pick:hover{color:var(--gold);background-color:var(--dh)}
+#folio .weights{display:flex;flex-direction:column;gap:2px;border-inline-start:1px solid var(--dl);padding-left:13px}
+#folio .weights label{padding:5px 10px;line-height:1.4;border-radius:4px;min-height:27px;min-width:77px;font-size:clamp(13px,1.35cqw,14px);font-weight:500}
+#folio .weights label:has(:checked){color:var(--pilli);background:var(--pill);font-weight:600}
+#folio .weights label:not(:has(:checked)):hover{background-color:var(--dh)}
+#folio .tray{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px clamp(8px,1.6cqw,20px);padding:12px 0}
+#folio .tray .select,#folio .tray .done{font-size:13.5px;padding:0 10px;min-height:38px;border-radius:4px;color:var(--dk)}
+#folio .tray .select:is([aria-pressed=true],:hover){background:var(--dh);color:var(--hl)}
+#folio .tray .done{border:1px solid #fff5;padding-inline:16px}
+#folio .tray .done:hover{background:var(--dh)}
+#folio .chartselect{display:inline-flex;gap:2px;padding-left:10px;border-left:1px solid var(--dl)}
+
+/* ---------- worked-example band (the sample) ---------- */
+
+/* ---------- what this is, above the sample ---------- */
+#folio .pitch{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px 5cqw;align-items:center;margin:0 4.2cqw;padding:clamp(16px,2.1cqw,26px) 0 clamp(4px,.8cqw,10px)}
+#folio .pitch h1{font-family:var(--title-font);font-weight:var(--weight);letter-spacing:var(--tracking);font-size:clamp(27px,3.5cqw,44px);line-height:1.04;color:var(--dk);text-wrap:balance}
+#folio .pitch h1 em{font-style:normal;color:var(--spot)}
+#folio .pitch p{margin-top:8px;font-size:clamp(14px,1.4cqw,16px);line-height:1.4;color:var(--dk2)}
+#folio .pitch .how{text-wrap:balance}
+#folio .pitch .lab{display:block;font-size:14px;color:var(--dk2);margin-bottom:8px}
+#folio .pitch .chips{display:flex;flex-wrap:wrap;gap:8px}
+#folio .pitch .chipb{min-height:44px;padding:0 15px;border:1px solid var(--dl2);border-radius:99px;font-size:14px;font-weight:500;color:var(--dk)}
+#folio .pitch .chipb:hover{border-color:var(--gold);color:var(--gold)}
+#folio .pitch .chipb[aria-pressed=true]{background:var(--pill);border-color:var(--pill);color:var(--pilli)}
+#folio .nw{white-space:nowrap}
+/* the sample is read for you; the reading line belongs to the visitor's own file */
+#folio.sampling .readline{display:none}
+
+/* ---------- the reading line: how the file was read, each part editable ---------- */
+#folio .readline{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin:0 4.2cqw;padding:10px 0 0;color:var(--dk2);font-size:clamp(13px,1.38cqw,15px);line-height:1.3}
+#folio .readline .lab{font:700 13px/1.4 var(--num);letter-spacing:.13em;text-transform:uppercase;color:var(--hl);white-space:nowrap}
+#folio .readline button{min-height:36px;padding:0 1px;color:var(--dk);text-decoration:underline;text-decoration-color:var(--dl2);text-underline-offset:4px;font-size:inherit;white-space:normal;text-align:left}
+#folio .readline button:hover{color:var(--gold)}
+#folio .readline .sep{opacity:.5}
+#folio .readline .open{color:var(--spot);text-decoration:none;border:1px solid var(--spot);border-radius:99px;padding:0 10px;min-height:30px;font-size:13px}
+#folio .header .single{min-height:44px;gap:6px;font-size:clamp(13px,1.3cqw,14.5px);color:var(--dk);opacity:.92}
+#folio .header .single[aria-pressed=true]{color:var(--gold);opacity:1}
+#folio .header .mine{min-height:clamp(36px,4cqw,44px);padding:0 clamp(10px,1.5cqw,18px);border-radius:5px;background:var(--cta);color:var(--ctai);font-weight:600;box-shadow:inset 0 1px 0 #fff5,0 1px 2px #1225}
+#folio .header .mine:hover{background:var(--ctah);color:var(--ctai)}
+#folio .header .sampletag{font:700 13px/1.3 var(--num);letter-spacing:.1em;text-transform:uppercase;color:var(--hl);border:1px solid var(--dl);border-radius:3px;padding:3px 7px;white-space:nowrap}
+
+/* ---------- the book ---------- */
+#folio .stage{position:relative;padding:clamp(16px,calc(2.4*var(--u)),36px) calc(5*var(--u)) 0}
+#folio .volume{position:relative;isolation:isolate;perspective:2700px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);--leaf:clamp(540px,calc(61*var(--u)),790px);min-height:var(--leaf)}
+#folio .binding{position:absolute;inset:0 -5px -10px;border-radius:3px 5px 8px 4px;z-index:-1;background:linear-gradient(90deg,var(--b1),var(--b2) 2%,var(--b3) 48%,var(--b4) 50%,var(--b3) 52%,var(--b1));box-shadow:0 2px 1px #0a16265e,0 5px 6px #0a162696,0 18px 34px #0a162669,10px 25px 80px #0a162654}
+#folio .binding:before,#folio .binding:after{content:"";position:absolute;inset:1px 50% 3px 2px;background:repeating-linear-gradient(0deg,var(--e1),var(--e2) 1px,var(--e3) 2px,var(--e4) 3px);border-radius:1px 0 10px 3px;box-shadow:1px 1px 1px #0a1626a8}
+#folio .binding:after{inset:1px 2px 3px 50%;border-radius:0 2px 4px 10px}
+#folio .sheet,#folio .flap{position:relative;min-width:0;display:flex;flex-direction:column;color:var(--ink);background:var(--paper);border-radius:0 3px 2px 0;box-shadow:inset 0 0 0 1px #0a162612;isolation:isolate}
+#folio .flap{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+#folio .left,#folio .reverse{border-radius:2px 0 0 2px}
+#folio .sheet:after,#folio .flap:after{content:"";position:absolute;pointer-events:none;inset:0;z-index:8;border-radius:inherit;box-shadow:inset -1px 0 1px #0a16260a;opacity:.91;background:linear-gradient(90deg,#0a16266e,#0a16262e 1.7%,#0a162612 4%,transparent 9%,transparent 92%,#0a162605 98%,#0a162612);mix-blend-mode:multiply}
+#folio .left:after,#folio .reverse:after{transform:rotateY(180deg);mix-blend-mode:normal;opacity:.6}
+#folio .sheet:before,#folio .flap:before{content:"";position:absolute;inset:0;background:var(--linen,none);opacity:.075;mix-blend-mode:multiply;pointer-events:none;z-index:7}
+
+/* the left page: one drawing on dark stock, with its figure */
+#folio .plate{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;padding:7% 8.6% 6%;color:var(--pt,#fff);background:var(--stock,#0e2841);border-radius:inherit;text-align:center;min-width:0}
+#folio .plate:before{content:"";position:absolute;inset:calc(1.55*var(--u));border:1px solid color-mix(in srgb,var(--pk,#80bae2) 44%,transparent);outline:1px solid color-mix(in srgb,var(--pk,#80bae2) 19%,transparent);outline-offset:4px;pointer-events:none;border-radius:1px}
+#folio .ptitle{display:flex;align-items:center;gap:10px;max-width:100%;font:700 13px/1.4 var(--num);letter-spacing:.16em;text-transform:uppercase;color:var(--pk,#80bae2)}
+#folio .ptitle span{overflow:hidden;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-wrap:balance;overflow-wrap:anywhere}
+#folio .ptitle:before,#folio .ptitle:after{content:"";width:calc(2.4*var(--u));height:1px;background:currentColor;opacity:.6;flex:none}
+#folio .pfig{margin-top:3.6%;max-width:100%;font:700 clamp(56px,calc(8.9*var(--u)),104px)/.96 var(--face);letter-spacing:-.03em;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+#folio .herocap{margin-top:.6%;font:italic 400 clamp(14px,calc(1.62*var(--u)),18px)/1.3 var(--face);color:color-mix(in srgb,var(--pt,#fff) 88%,transparent);text-wrap:balance;max-width:30em}
+#folio .art{width:100%;max-width:440px;margin:auto 0;padding:2% 0 4%;position:relative}
+#folio .art svg{display:block;width:100%;height:auto;overflow:visible}
+#folio .art svg [data-k]{transform-box:view-box}
+#folio .key{font-size:clamp(13px,calc(1.22*var(--u)),13.5px);line-height:1.42;color:color-mix(in srgb,var(--pt,#fff) 86%,transparent);max-width:34em;text-wrap:pretty}
+#folio .plate .illus{margin-top:6px;font:700 13px/1.4 var(--num);letter-spacing:.12em;text-transform:uppercase;color:var(--pk,#80bae2)}
+#folio .plate.flat{justify-content:center;gap:10px}
+#folio .plate.waiting .art :is([data-g],g[data-k],[data-v],.pm,.pn,.pa,.ph){opacity:0}
+/* the other side of the plate: the numbers */
+#folio .proof{position:relative;flex:1;display:flex;flex-direction:column;gap:10px;padding:7.4% 9% 6% 8.6%;min-width:0;color:var(--ink)}
+#folio .proof .ph{display:flex;align-items:center;gap:9px;color:var(--red)}
+#folio .proof .ph:after{content:"";flex:1;height:1px;background:var(--line)}
+#folio .proof .claim{font:700 clamp(15px,calc(1.75*var(--u)),19px)/1.3 var(--face);color:var(--ink);text-wrap:pretty}
+#folio .proof .formula{font-size:clamp(13.5px,calc(1.42*var(--u)),15.5px);line-height:1.45;color:var(--body);padding:9px 12px;background:var(--wash);border-left:3px solid var(--red)}
+#folio .proof table{width:100%;border-collapse:collapse;font-size:clamp(13px,calc(1.25*var(--u)),13.5px);font-variant-numeric:tabular-nums lining-nums}
+#folio .proof th{font:700 13px/1.3 var(--num);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);text-align:right;padding:4px 0 4px 10px;border-bottom:1px solid var(--edge);vertical-align:bottom}
+#folio .proof td{padding:5px 0 5px 10px;border-bottom:1px solid var(--line);text-align:right;overflow-wrap:anywhere}
+#folio .proof :is(th,td):first-child{text-align:left;padding-left:0}
+#folio .proof .tw{overflow-x:auto;max-height:15.5em;overflow-y:auto}
+#folio .proof dl{display:grid;grid-template-columns:minmax(6.2em,auto) minmax(0,1fr);gap:4px 14px;margin:0;font-size:clamp(13px,calc(1.25*var(--u)),13.5px);line-height:1.4}
+#folio .proof dt{color:var(--mute)}
+#folio .proof dd{margin:0;overflow-wrap:anywhere}
+#folio .proof .exact{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 16px;font-size:clamp(13px,calc(1.4*var(--u)),15px)}
+#folio .proof .exact b{font:700 clamp(16px,calc(1.8*var(--u)),20px)/1.2 var(--face);font-variant-numeric:tabular-nums lining-nums;text-align:right}
+#folio .proof .pf{margin-top:auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding-top:8px}
+
+/* the cover: cloth, both marks, the title, what period it reports, and its date */
+#folio .coverx{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:9% 9% 7%;color:#f4f8fc;text-align:center;border-radius:inherit;min-width:0;background:radial-gradient(ellipse at 30% 10%,#1c4a74,#0e2841 62%,#0a1d30)}
+#folio .coverx:before{content:"";position:absolute;inset:calc(1.55*var(--u));border:1px solid #80bae270;outline:1px solid #80bae230;outline-offset:4px;pointer-events:none}
+#folio .coverx:after{content:"";position:absolute;inset:0;background:var(--linen,none);opacity:.3;mix-blend-mode:overlay;pointer-events:none}
+#folio .coverx h1{font-family:var(--title-font);font-weight:var(--weight);letter-spacing:var(--tracking);font-size:calc(var(--cover-size) * .86);line-height:var(--lead);text-wrap:balance;overflow-wrap:anywhere;margin-top:5%}
+#folio .coverx h1.long{font-size:calc(var(--cover-size) * .62)}
+#folio .coverx .byline{font:700 13px/1.5 var(--num);letter-spacing:.13em;text-transform:uppercase;color:#80bae2;text-wrap:balance}
+#folio .coverx .plate-logo{max-width:36%;max-height:44px;margin-bottom:8px;display:flex;align-items:center;justify-content:center}
+#folio .coverx .plate-logo img{display:block;max-width:100%;max-height:44px;width:auto;height:auto}
+#folio .coverx .plate-logo.pd{background:#16191d;padding:6px 10px;border-radius:4px}
+#folio .coverx .plate-logo.pl{background:var(--field);padding:6px 10px;border-radius:4px}
+
+/* the right page: scope, claim, evidence, one challenge */
+#folio .page{position:relative;flex:1;display:flex;flex-direction:column;padding:7.6% 8.8% 5.4% 10.4%;color:var(--ink);min-width:0}
+#folio .ribbon{display:flex;position:absolute;top:-6px;right:9.6%;width:9.4%;min-width:30px;height:clamp(52px,calc(7.6*var(--u)),92px);background:linear-gradient(90deg,#0a1d305c,#ffffff04 9%,#ffffff18 46%,#0a1d302e 92%,#ffffff22),repeating-linear-gradient(35deg,transparent 0 1px,#ffffff12 1px 2px),var(--red);color:var(--paper);justify-content:center;padding-top:clamp(18px,calc(2.9*var(--u)),36px);font:700 clamp(13px,calc(1.3*var(--u)),15px) var(--num);letter-spacing:.06em;clip-path:polygon(0 0,100% 0,100% 100%,50% 86%,0 100%);box-shadow:0 2px 3px #0a1d3050;z-index:3}
+#folio .running{display:flex;align-items:center;gap:9px;margin-right:17%;min-height:17px;color:var(--red)}
+#folio .running:after{content:"";flex:1;height:1px;background:var(--line)}
+#folio .running span:first-child{min-width:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#folio .running .statechip{flex:none}
+#folio .running:after{min-width:10px}
+#folio .page .story{font-family:var(--title-font);font-style:normal;font-weight:var(--weight);letter-spacing:var(--tracking);font-size:calc(.9 * var(--headline-size));line-height:1.08;margin-top:6.4%;text-wrap:balance;word-spacing:.025em;overflow-wrap:anywhere;flex:none}
+#folio .page .story.long{font-size:calc(.76 * var(--headline-size));line-height:1.12}
+#folio .story .stat-ink{color:var(--red);position:relative;white-space:nowrap;letter-spacing:-.028em;font-style:normal}
+#folio .story .pencil{position:absolute;overflow:visible;bottom:-.105em;height:.17em;width:106%;left:-3%;transform:rotate(-3deg)}
+#folio[data-font="2"] .page .story .pencil{bottom:-.005em}
+#folio .page .bodycopy{font:400 clamp(14.5px,calc(1.74*var(--u)),18px)/1.46 var(--print);color:var(--body);letter-spacing:-.005em;margin-top:3.4%;text-wrap:pretty;flex:none;overflow-wrap:break-word}
+#folio .page .flagx{margin-top:8px;font-size:13px;color:var(--red);font-weight:500}
+#folio .statechip{flex:none;font:700 13px/1.3 var(--num);letter-spacing:.1em;text-transform:uppercase;border:1px solid currentColor;border-radius:2px;padding:2px 6px;color:var(--ok);background:var(--field)}
+#folio .statechip[data-kind=subset]{color:var(--ink)}
+#folio .statechip[data-kind=scenario]{color:var(--red);border-style:dashed}
+#folio .ledger{margin-top:5%;border-top:1px solid var(--edge);flex:none}
+#folio .ledger .ln{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:14px;padding:clamp(6px,calc(.85*var(--u)),10px) 0;border-bottom:1px solid var(--line)}
+#folio .ledger .lb{font-size:clamp(13px,calc(1.45*var(--u)),15px);overflow-wrap:anywhere}
+#folio .ledger .nt{grid-column:1;font-size:clamp(13px,calc(1.25*var(--u)),13.5px);color:var(--mute);font-variant-numeric:tabular-nums}
+#folio .ledger b{grid-column:2;grid-row:1 / span 2;align-self:center;font:700 clamp(18px,calc(2.2*var(--u)),24px)/1.1 var(--face);letter-spacing:-.02em;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+#folio .askbox{margin-top:5%;padding:12px 14px 14px;border-left:3px solid var(--red);background:var(--wash);flex:none}
+#folio .askbox .q{font-family:var(--title-font);font-weight:var(--weight);letter-spacing:var(--tracking);font-size:clamp(17px,calc(2.05*var(--u)),22px);line-height:1.18}
+#folio .askbox .why{margin-top:4px;font-size:clamp(13px,calc(1.3*var(--u)),14px);color:var(--body);text-wrap:pretty}
+#folio .askbox .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#folio .askbox .opt{flex:1 1 9.5em;min-height:44px;padding:7px 12px;border:1px solid var(--edge);border-radius:4px;background:var(--field);flex-direction:column;align-items:flex-start;gap:2px;white-space:normal;text-align:left;font-size:14px;font-weight:600;line-height:1.25}
+#folio .askbox .opt small{font-weight:400;font-size:13px;color:var(--mute);line-height:1.3}
+#folio .askbox .opt:hover{border-color:var(--red);background:#fff}
+#folio .askbox .opt[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#folio .askbox .opt[aria-pressed=true] small{color:var(--paper)}
+#folio .askbox .free{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+#folio .askbox input[type=time]{min-height:44px;padding:0 10px;border:1px solid var(--edge);border-radius:4px;background:var(--field);font:400 16px var(--print);color:var(--ink)}
+#folio .askbox .go{min-height:44px;padding:0 16px;border-radius:4px;background:var(--ink);color:var(--paper);font-size:14px;font-weight:600}
+#folio .challenge{margin-top:5%;display:grid;gap:10px;flex:none}
+#folio .ctl{display:grid;gap:5px}
+#folio .ctl .cl{font:700 13px/1.3 var(--num);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+#folio .seg{display:flex;flex-wrap:wrap;border:1px solid var(--edge);border-radius:5px;overflow:hidden;background:var(--field)}
+#folio .seg button{flex:1 1 auto;min-height:44px;padding:4px 12px;font-size:clamp(13px,calc(1.4*var(--u)),14.5px);white-space:normal;box-shadow:-1px 0 0 var(--edge),0 -1px 0 var(--edge)}
+#folio .seg button:hover{background:var(--wash)}
+#folio .seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#folio .scrub{display:grid;gap:4px}
+#folio .scrub input[type=range]{appearance:auto;-webkit-appearance:auto;width:100%;min-height:44px;accent-color:var(--red);cursor:pointer}
+#folio .probe{font-size:clamp(13px,calc(1.35*var(--u)),14px);color:var(--body);min-height:1.4em;font-variant-numeric:tabular-nums}
+#folio .viewbar{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;font-size:clamp(13px,calc(1.3*var(--u)),14px);color:var(--mute)}
+#folio .linkbtn{min-height:44px;padding:0 2px;font-size:clamp(13px,calc(1.38*var(--u)),14.5px);font-weight:500;color:var(--ink);text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:4px;white-space:normal;text-align:left}
+#folio .linkbtn:hover{color:var(--red)}
+#folio .linkbtn.strong{font-weight:600}
+#folio .pagefoot{margin-top:auto;padding-top:5%;display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;flex:none}
+#folio .pagefoot .fol{margin-left:auto;font:700 13px var(--num);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+#folio .whynote{flex:none;margin-top:8px;padding:11px 13px;background:var(--wash);font-size:clamp(13px,calc(1.32*var(--u)),14px);line-height:1.45;color:var(--body);display:grid;gap:6px}
+#folio .whynote b{font-weight:600;color:var(--ink)}
+#folio .pinrow{flex:none;margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:clamp(13px,calc(1.32*var(--u)),14px);color:var(--body)}
+/* the title page: how the file was read, and the contents */
+#folio .reading .gr{font:700 clamp(17px,calc(2.1*var(--u)),23px)/1.25 var(--face);margin-top:5.6%;text-wrap:pretty}
+#folio .reading .dec{margin-top:4%;display:grid;gap:0;border-top:1px solid var(--edge)}
+#folio .reading .dc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:clamp(13px,calc(1.35*var(--u)),14.5px)}
+#folio .reading .dc .dot{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ok);align-self:center}
+#folio .reading .dc .dot.confirmed{background:var(--ok)}
+#folio .reading .dc .dot.inferred{background:linear-gradient(90deg,var(--ok) 50%,transparent 50%)}
+#folio .reading .dc .dot.unresolved{border-color:var(--red)}
+#folio .reading .dc small{grid-column:2 / span 2;color:var(--mute);font-size:13px;line-height:1.35}
+#folio .reading .dc .st{font:700 13px var(--num);letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
+#folio .toc2{margin-top:4%;display:grid;gap:0}
+#folio .tocline{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;min-height:48px;padding:5px 0;border-bottom:1px solid var(--line);text-align:left;white-space:normal;justify-content:stretch;font-size:clamp(13px,calc(1.36*var(--u)),14.5px);line-height:1.3}
+#folio .tocline:hover{color:var(--red)}
+#folio .thumb,dialog.fdlg .thumb{flex:none;width:44px;height:38px;border-radius:2px;background:var(--stock,#0e2841);display:grid;place-items:center;overflow:hidden;padding:3px}
+#folio .thumb svg,dialog.fdlg .thumb svg{display:block;width:100%;height:100%}
+#folio .tocline .ix{font:700 13px var(--num);color:var(--mute)}
+#folio .spoken{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%)}
+#folio .tblalt{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* page turns */
+#folio .flap.reverse{transform:rotateY(180deg)}
+#folio .leaf{position:absolute;pointer-events:none;top:0;right:0;width:50%;height:100%;z-index:30;transform-origin:left center;transform-style:preserve-3d}
+#folio .cast{position:absolute;inset:0 0 0 50%;z-index:5;pointer-events:none;background:linear-gradient(90deg,#0a162675,#0a16261f 64%,transparent)}
+#folio .cast.back{inset:0 50% 0 0;transform:scaleX(-1)}
+#folio .fall{position:absolute;inset:0;z-index:9;background:linear-gradient(90deg,transparent,#0a162629 43%,#0a162665 76%,#0a162630);pointer-events:none}
+#folio .flap.reverse .fall{background:linear-gradient(90deg,#dfe6ee05,#ffffff5c 40%,#ffffff14 50%,#0a162623 95%,transparent)}
+#folio .volume .hotcorner{position:absolute;z-index:9;bottom:0;right:0;width:38px;min-height:38px;opacity:0;background:linear-gradient(135deg,transparent 49.5%,var(--e4) 50%,var(--paper) 74%,var(--e2));clip-path:polygon(0 100%,100% 0,100% 100%);box-shadow:-4px -3px 4px #0003;transition:opacity .27s,transform .27s;transform:scale(.45);transform-origin:100% 100%}
+#folio .hotcorner:hover{opacity:1;transform:scale(1)}
+
+/* a new report opens like a book: the closed cover, then the title page and the contents */
+#folio .leaf.opening{z-index:40}
+#folio .leaf.opening.one{width:100%;left:0;right:auto}
+#folio .leaf.opening .flap{box-shadow:0 0 0 1px #0a1d30,0 14px 34px #0a16266e;overflow:hidden}
+#folio .leaf.opening .flap.reverse{box-shadow:none}
+
+/* under the book */
+#folio .under{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:0 4.5cqw;min-height:clamp(72px,8.4cqw,100px);padding-top:10px}
+#folio .under>button:first-child{justify-self:start}
+#folio .under>button:last-child{justify-self:end}
+#folio .pager{display:flex;align-items:center;gap:4px}
+#folio .pager button{width:44px;height:44px;border:1px solid var(--dl2);border-radius:50%}
+#folio .pager button:hover{background:var(--dh);border-color:var(--hl)}
+#folio .pager button[disabled]{opacity:.35;cursor:default}
+#folio .pager .ic{width:21px;height:21px;transition:transform .25s ease}
+#folio .pager button:last-child:hover .ic{transform:translateX(2px)}
+#folio .pager button:first-child:hover .ic{transform:translateX(-2px)}
+#folio .pager .pos{font:700 clamp(13px,1.26cqw,15px) var(--num);margin-inline:10px;letter-spacing:.07em;white-space:nowrap}
+#folio .pager .pos span{opacity:.54;margin-left:6px}
+#folio .under .ic{color:var(--gold)}
+#folio .under .source,#folio .under .contents{font-size:clamp(13px,1.3cqw,15px);font-weight:400;min-height:44px}
+#folio .fullnote{text-align:center;margin:0;padding:4px 0 12px;font-size:14px}
+#folio .fullnote a{color:var(--dk2);text-decoration-color:currentColor;text-underline-offset:3px;display:inline-flex;min-height:44px;align-items:center}
+#folio .fullnote a:hover{color:var(--gold)}
+
+/* ---------- one page: a narrow container, or the reader's choice ---------- */
+#folio.single .volume{grid-template-columns:minmax(0,1fr);min-height:0;max-width:640px;margin-inline:auto}
+#folio.single .left{display:none}
+#folio.single .right{border-radius:2px 3px 2px 2px}
+#folio.single .binding:before{right:2px}
+#folio.single .binding:after,#folio.single .hotcorner{display:none}
+#folio.single .sheet:after{background:linear-gradient(90deg,#0a162638,#0a162610 2%,transparent 5%,transparent 99%,#0a162610);transform:none}
+#folio.single .page{padding:26px clamp(18px,6cqw,44px) 22px clamp(22px,7cqw,50px)}
+#folio.single .page .story{font-size:clamp(25px,6.4cqw,38px);margin-top:18px}
+#folio.single .page .story.long{font-size:clamp(22px,5.4cqw,31px)}
+#folio.single .page .bodycopy{font-size:clamp(15px,3.9cqw,17px);margin-top:12px}
+#folio.single .ribbon{height:60px;padding-top:22px;font-size:13px;width:34px;right:22px}
+#folio.single .inplate{margin:18px calc(-1 * clamp(18px,6cqw,44px)) 0 calc(-1 * clamp(22px,7cqw,50px));display:flex;flex-direction:column}
+#folio.single .inplate .plate{padding:26px 22px 22px;border-radius:0}
+#folio.single .inplate .plate:before{inset:9px}
+#folio.single .inplate .proof{padding:22px clamp(18px,6cqw,44px);background:var(--wash)}
+#folio.single .pfig{font-size:clamp(50px,15cqw,84px)}
+#folio.single .herocap{font-size:15px}
+#folio.single .ptitle,#folio.single .running{font-size:13px}
+#folio.single .key{font-size:13px}
+#folio.single .ledger,#folio.single .challenge,#folio.single .askbox{margin-top:18px}
+#folio.single .ledger .lb,#folio.single .linkbtn,#folio.single .seg button{font-size:14px}
+#folio.single .ledger b{font-size:21px}
+#folio.single .pagefoot{padding-top:16px}
+#folio.single .coverx{padding:34px 26px 28px;min-height:330px;border-radius:0}
+#folio.single .coverx h1{font-size:clamp(26px,7.6cqw,44px)}
+#folio.single .reading .gr{font-size:19px;margin-top:16px}
+
+/* ---------- container sizes ---------- */
+@container desk (min-width:615px) and (max-width:725px){
+ #folio .type-press{gap:7px}
+ #folio .weights{padding-left:7px}
+ #folio .weights label{padding-inline:7px;min-width:62px}
+ #folio .font-pick .family{font-size:13px}
+ #folio .header{gap:13px}
+ #folio .header .logotype{font-size:22px}
+}
+@container desk (max-width:1010px){
+ #folio .header .sampletag{display:none}
+}
+@container desk (max-width:860px){
+ #folio .header :is(.ask,.edit,.single) span{display:none}
+ /* icon-only buttons keep a full touch target once their words are hidden */
+ #folio .header :is(.ask,.edit,.single){min-width:44px;min-height:44px;justify-content:center}
+}
+@container desk (max-width:614px){
+ #folio .header{margin-inline:4%;min-height:60px;gap:4px}
+ #folio .header button{min-height:44px;min-width:40px;gap:4px}
+ #folio .header .logotype{font-size:clamp(18px,5.2cqw,26px);flex-shrink:0}
+ #folio .header .export{padding-inline:10px;gap:6px;min-width:0;min-height:44px;flex:none}
+ #folio .header .export .ic,#folio .divider{display:none}
+ #folio .header .mine{padding-inline:10px;font-size:13px;min-height:44px}
+ #folio .header .new{padding:0 4px;font-size:13px}
+ #folio .settings,#folio .readline{margin-inline:4%}
+ #folio .type-press{flex-direction:column;align-items:stretch;gap:7px;padding-block:6px 9px}
+ #folio .families{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:3px}
+ #folio .font-pick{gap:3px;padding:7px 0}
+ #folio .font-pick .trial{font-size:clamp(17px,4.9cqw,23px)}
+ #folio .font-pick .family{font-size:13px}
+ #folio .weights{flex-direction:row;gap:5px;justify-content:center;align-items:center;border:0;padding:0}
+ #folio .weights label{min-height:36px;flex:1;max-width:160px;border:1px solid var(--dl);font-size:13px}
+ #folio .tray{gap:6px 10px;padding:10px 0}
+ #folio .tray .select{padding:0 8px;font-size:13px}
+ #folio .stage{padding:14px 3cqw 0}
+ #folio .under{min-height:70px;gap:4px;margin-inline:4cqw}
+ #folio .under .pager{gap:0}
+ #folio .under .pager .pos{font-size:13px;margin:0 4px}
+ #folio .under .pager .pos span{margin-left:3px}
+ #folio .under button{font-size:13px;gap:5px}
+ #folio .under .pager button{width:44px;height:44px;border:0}
+ #folio .under .ic{width:15px}
+ #folio .under .pager .ic{width:18px}
+}
+/* Below 336px the masthead controls no longer fit on one line at full size: the two primary actions take a second row. */
+@container desk (max-width:336px){
+ #folio .running span:first-child{-webkit-line-clamp:4}
+ #folio .header{flex-wrap:wrap;row-gap:2px;padding-block:4px 8px}
+ #folio .header::after{content:"";order:9;flex:0 0 100%;height:0}
+ #folio .header .mine{order:10;flex:1 1 auto;justify-content:center;white-space:nowrap;font-size:14px}
+ #folio .header .export{order:11;padding-inline:16px;margin-left:6px}
+}
+@container desk (max-width:759px){
+ #folio .pitch{grid-template-columns:minmax(0,1fr);margin-inline:4%;padding:14px 0 2px;gap:6px}
+ #folio .pitch p{margin-top:5px}
+ #folio .pitch .lab{margin-bottom:6px}
+ #folio .running{margin-right:52px}
+ #folio .caps,#folio .ptitle,#folio .statechip,#folio .ctl .cl,#folio .coverx .byline{letter-spacing:.05em}
+}
+@container desk (max-width:400px){
+ #folio .header :is(.ask,.edit,.mood){min-width:34px;padding:0}
+ #folio .header .export,#folio .header .mine{padding-inline:9px}
+ #folio.single .inplate .plate{padding-inline:12px}
+ #folio .header{gap:0;margin-inline:3cqw}
+ #folio .header .single{display:none}
+ #folio .header .mine{flex:none;white-space:nowrap}
+ #folio .header .new{display:none}
+ #folio .under .source{font-size:0;gap:0;width:44px}
+ #folio .under .source .ic{width:18px;height:18px}
+ #folio .under .contents .ic{display:none}
+ #folio .under .pager .pos{font-size:13px;margin:0 2px}
+ #folio .font-pick .family{font-size:13px}
+}
+@media(max-width:700px){#folio{padding:0}#folio .desk{border-radius:0}}
+@media(pointer:coarse){#folio .header button,#folio .under button{position:relative}}
+@media(prefers-reduced-motion:reduce){#folio *{animation:none!important;transition:none!important}}
+@media(forced-colors:active){#folio .seg button[aria-pressed=true],#folio .askbox .opt[aria-pressed=true]{outline:3px solid Highlight;outline-offset:-3px}}
+
+/* ---------- folio dialogs (contents, source notes, edit this page) ---------- */
+dialog.fdlg{margin:auto;width:min(460px,calc(100vw - 24px));height:auto;max-height:min(88dvh,780px);border-radius:3px;padding:0;color:var(--ink);background:linear-gradient(110deg,color-mix(in srgb,var(--paper) 90%,transparent),color-mix(in srgb,var(--paper) 96%,transparent)),var(--linen,none),var(--paper);box-shadow:0 2px 1px var(--e4),0 4px 0 var(--e3),1px 15px 68px #0a16266b;overflow:auto;overscroll-behavior:contain;font:400 14px/1.46 var(--print)}
+dialog.fdlg::backdrop{background:#0a1626a6;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+dialog.fdlg[open]{animation:fdlg .33s cubic-bezier(.22,.8,.15,1)}
+@keyframes fdlg{from{opacity:0;transform:translateY(16px) rotate(-1.4deg)}}
+dialog.fdlg .insert{padding:18px clamp(19px,5vw,35px) 28px;display:flex;flex-direction:column;gap:16px}
+dialog.fdlg .insert>*{flex:none}
+dialog.fdlg .caps{font:700 13px/1.4 var(--num);text-transform:uppercase;letter-spacing:.114em}
+dialog.fdlg .insert-head{display:flex;align-items:center;justify-content:space-between;color:var(--red);border-bottom:1px solid var(--line);padding-bottom:4px}
+dialog.fdlg .fx{width:44px;height:44px;margin-right:-12px;display:grid;place-items:center;color:var(--ink);background:none;border:0;border-radius:50%;cursor:pointer}
+dialog.fdlg .fx:hover{color:var(--red)}
+dialog.fdlg .ic{width:18px;height:18px}
+dialog.fdlg h2{margin:0;font-family:var(--title-font);font-weight:var(--weight);letter-spacing:var(--tracking);font-size:29px;line-height:1.11}
+dialog.fdlg p{margin:0;color:var(--body);text-wrap:pretty}
+dialog.fdlg b{font-weight:600;color:var(--ink)}
+dialog.fdlg :focus-visible{outline:2px solid var(--red);outline-offset:2px}
+dialog.fdlg .small{font-size:13px;color:var(--mute);min-height:1.2em}
+dialog.fdlg label{display:grid;gap:5px;font-size:13px;color:var(--mute)}
+dialog.fdlg form{display:grid;gap:14px}
+dialog.fdlg textarea{font:400 16px/1.35 var(--print);color:var(--ink);border:1px solid var(--edge);border-radius:4px;padding:10px;resize:vertical;background:var(--field);width:100%}
+dialog.fdlg .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+dialog.fdlg .fill{flex:1}
+dialog.fdlg .primary{background:var(--ink);color:var(--paper);min-height:44px;padding:0 18px;border-radius:4px;border:0;font:500 15px var(--print);cursor:pointer}
+dialog.fdlg .primary:hover{background:var(--red)}
+dialog.fdlg .plain{min-height:44px;padding:0 4px;border:0;background:none;font:400 14px var(--print);color:var(--mute);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+dialog.fdlg .plain:hover{color:var(--ink)}
+dialog.fdlg .tocrow{display:flex;align-items:center;width:100%;gap:14px;min-height:52px;padding:6px 0;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;color:var(--ink);cursor:pointer;font-family:var(--title-font);font-weight:var(--weight);letter-spacing:var(--tracking);font-size:18px;line-height:1.2}
+dialog.fdlg .tocrow .idx{color:var(--mute);font:700 13px var(--num);letter-spacing:0;flex:none}
+dialog.fdlg .tocrow .nm{flex:1;min-width:0}
+dialog.fdlg .tocrow small{display:block;font:400 13px/1.35 var(--print);letter-spacing:0;color:var(--mute);margin-top:2px}
+dialog.fdlg .tocrow .ic{flex:none;color:var(--mute)}
+dialog.fdlg .tocrow:hover,dialog.fdlg .tocrow[aria-current=page]{color:var(--red)}
+dialog.fdlg .tocrow[aria-current=page] .ic{display:none}
+dialog.fdlg .tocrow[aria-current=page]:after{content:"Reading";font:400 13px var(--print);letter-spacing:0;flex:none}
+dialog.fdlg .fullref{color:var(--ink);font-size:14px;text-underline-offset:3px;min-height:44px;display:flex;align-items:center}
+dialog.fdlg .proofs{background:var(--wash);padding:14px 16px;display:grid;gap:4px}
+dialog.fdlg .proofs b{font:700 25px/1.1 var(--face);letter-spacing:-.02em;font-weight:400}
+dialog.fdlg .proofs .note{font-size:13px;color:var(--mute)}
+dialog.fdlg .section-note{display:grid;gap:4px}
+dialog.fdlg .section-note+.section-note{margin-top:10px}
+dialog.fdlg .section-note>b{font-weight:600}
+dialog.fdlg .section-note ul{margin:4px 0 0;padding:0 0 0 18px;display:grid;gap:6px;color:var(--body)}
+dialog.fdlg .section-note li.warn{color:var(--ink)}
+dialog.fdlg .section-note li.warn::marker{color:var(--red)}
+dialog.fdlg .linkish{justify-self:start;min-height:44px;padding:0;border:0;background:none;font:500 14px var(--print);color:var(--red);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){dialog.fdlg[open]{animation:none}}
+
+/* Keep the full report and the existing tools in the same typographic family. */
+#folio .story{overflow-wrap:anywhere}
+#folio .bodycopy strong{font-weight:600;color:var(--ink)}
+@container desk (max-width:614px){
+ #folio .header .export .ic{display:none}
+ #folio .header button{gap:4px}
+ #folio .header .new{padding:0}
+ #folio .header .logotype{flex-shrink:0}
+}
+body.folio-on :is(.shh h2,.lead h2,.grid h3,.veil h2,#title){
+ font-family:var(--reader-font);font-weight:var(--reader-weight);font-style:normal;letter-spacing:-.035em
+}
+body.folio-on .shh{padding-block:14px;border-bottom:1px solid var(--rule);margin-bottom:12px}
+body.folio-on .shh h2{font-size:clamp(25px,4vw,34px)}
+body.folio-on dialog:not(.fdlg){border-radius:6px;box-shadow:0 3px var(--e3),0 16px 70px #0a162666}
+body.folio-on dialog::backdrop{background:#0a1626a6;backdrop-filter:blur(4px)}
+body.folio-on dialog .btn{border-radius:6px}
+body.folio-on .zone b{font-family:var(--reader-font)!important;font-weight:var(--reader-weight)!important}
+body.folio-on .zone{border-radius:5px}
+body.folio-on .sh{padding-top:0}
+body.folio-on .dock{border-radius:12px}
+@media(prefers-reduced-motion:reduce){body.folio-on .dock{transition:none}}
+#folio .story:focus{outline:none}
+
+#folio .proof .recs{margin-top:10px}
+#folio .proof .recs caption{caption-side:top;text-align:left;font:700 13px/1.4 var(--num);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:0 0 4px}
+#folio .proof .recs td,#folio .proof .recs th{text-align:left;white-space:pre-line;vertical-align:top;padding:5px 10px 5px 0}
+#folio .proof .recs td.blankc{font-style:italic;opacity:.7}
+
+/* ---------- a laptop screen: the open book, its toolbar and its page buttons stand in one window ----------
+   The leaf takes the height that is left, and --u (the unit all type and spacing in the book is set in) follows the leaf. */
+/* the open book is a wide art book: two landscape pages side by side from 1000 px (the last block of this file), and a little taller below that, so its lettering stays readable */
+@media(min-width:640px){
+ #folio:not(.single){--wide:1;--chrome:200px;--leaf:43.27cqw;--u:calc(var(--leaf) / 58)}
+ #folio:not(.single) .desk{max-width:min(96vw,max(760px,calc((100svh - var(--chrome)) * 2.311)))}
+ #folio:not(.single) .header{min-height:52px}
+ #folio:not(.single) .header .logotype{font-size:28px}
+ #folio:not(.single) .header button,#folio:not(.single) .under button{font-size:14.5px}
+ #folio:not(.single) .header :is(.export,.mine){min-height:38px;padding-inline:16px}
+ /* in a short window the book is narrower than what stands above it: that keeps its own width, so it stays in two rows */
+ #folio:not(.single) :is(.header,.settings,.pitch,.readline){margin-inline:min(2.4cqw,calc((100cqw - min(95vw,1040px)) / 2))}
+ #folio:not(.single) .type-press{min-height:78px}
+ /* one line for what this is and the samples, one for the small print */
+ #folio:not(.single) .pitch{display:flex;flex-wrap:wrap;align-items:center;gap:3px 14px;padding:8px 0 0}
+ #folio:not(.single) .pitch>div:first-child{display:contents}
+ #folio:not(.single) .pitch h1{flex:1 1 auto;font-size:clamp(20px,2.05cqw,25px);line-height:1.15;white-space:nowrap}
+ #folio:not(.single) .pitch p{order:3;font-size:12.5px;line-height:1.3;margin:0}
+ #folio:not(.single) .pitch p.how{flex:0 1 auto;text-wrap:wrap}
+ #folio:not(.single) .pitch .lab{display:none}
+ #folio:not(.single) .pitch .chips{flex-wrap:nowrap;gap:4px}
+ #folio:not(.single) .pitch .chipb{min-height:30px;padding:0 clamp(7px,.8cqw,12px);font-size:clamp(12.5px,1.3cqw,13.5px)}
+ #folio:not(.single) .stage{padding:14px 2.4cqw 0}
+ #folio:not(.single) .volume{--leaf:inherit;min-height:0;height:var(--leaf)}
+ #folio:not(.single) .sheet{min-height:0;height:var(--leaf)}
+ #folio:not(.single) .under{margin-inline:2.4cqw;min-height:52px;padding-top:10px}
+ #folio:not(.single) .plate{min-height:0;padding:calc(4.4*var(--u)) calc(5*var(--u)) calc(3.6*var(--u))}
+ #folio:not(.single) .pfig{margin-top:calc(1.1*var(--u));font-size:calc(7.4*var(--u));line-height:.95}
+ #folio:not(.single) .art{flex:1 1 0;min-height:0;max-width:none;margin:0;padding:calc(1.4*var(--u)) 0;display:grid;place-items:center}
+ #folio:not(.single) .art svg{height:auto}
+ #folio:not(.single) .coverx{padding:calc(4.6*var(--u)) calc(6*var(--u)) calc(3.6*var(--u));min-height:0}
+ #folio:not(.single) .coverx h1{margin-top:calc(1.6*var(--u))}
+ #folio:not(.single) .page{min-height:0;padding:calc(4*var(--u)) calc(5.6*var(--u)) calc(2.2*var(--u)) calc(6*var(--u))}
+ #folio:not(.single) .page.over{overflow-y:auto}
+ #folio:not(.single) .page.over .ribbon{top:0}
+ #folio:not(.single) .proof{padding:calc(4.2*var(--u)) calc(5.4*var(--u)) calc(3*var(--u));min-height:0;overflow-y:auto}
+ #folio:not(.single) .ribbon{right:calc(5.6*var(--u));width:calc(4.7*var(--u));min-width:36px;height:calc(8*var(--u))}
+ #folio:not(.single) .running{margin-right:calc(7*var(--u))}
+ #folio:not(.single) .page .story{margin-top:calc(2.4*var(--u));margin-right:calc(3*var(--u))}
+ #folio:not(.single) .page .bodycopy{margin-top:calc(1.5*var(--u))}
+ #folio:not(.single) :is(.ledger,.askbox,.challenge){margin-top:calc(1.9*var(--u))}
+ #folio:not(.single) .ledger .ln{padding:calc(.62*var(--u)) 0}
+ #folio:not(.single) :is(.linkbtn,.seg button){min-height:36px}
+ #folio:not(.single) .pinrow{margin-top:calc(.6*var(--u))}
+ #folio:not(.single) .pagefoot{padding-top:calc(.8*var(--u))}
+ #folio:not(.single) .reading .gr{margin-top:calc(2*var(--u))}
+ #folio:not(.single) .reading :is(.dec,.toc2){margin-top:calc(1.5*var(--u))}
+ #folio:not(.single) .tocline{min-height:44px}
+ #folio:not(.single) .key{max-width:44em;font-size:clamp(11px,calc(1.6*var(--u)),15.5px)}
+ #folio:not(.single) .herocap{font-size:clamp(12px,calc(1.9*var(--u)),21px)}
+ /* a page with more on it sets its evidence, or its contents, in two columns before any type gets smaller */
+ #folio:not(.single) .page.two .ledger:not(:empty){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:calc(3*var(--u))}
+ #folio:not(.single) .page.two .ledger .probe{grid-column:1 / -1}
+ #folio:not(.single) .page.two :is(.toc2,.dec){grid-template-columns:repeat(2,minmax(0,1fr));column-gap:calc(3*var(--u))}
+ #folio:not(.single) .page.two .challenge{display:flex;flex-wrap:wrap;gap:8px calc(3*var(--u))}
+ #folio:not(.single) .page.two .challenge .ctl{flex:1 1 13em}
+ #folio:not(.single) .page .viewbar:empty{display:none}
+ #folio:not(.single) .page.two .challenge .viewbar{flex:1 0 100%}
+ #folio:not(.single) .page.two .dc small{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+ #folio:not(.single) .page.two .tocline>span:nth-child(2){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ /* a short window: the plate sets its figure beside the drawing */
+ #folio:not(.single) .plate.beside{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:calc(2.6*var(--u));align-items:start;text-align:left;justify-items:start}
+ #folio:not(.single) .plate.beside .art{grid-column:2;grid-row:1 / -1;height:100%;width:100%;padding:0}
+ #folio:not(.single) .plate.beside :is(.ptitle,.pfig,.herocap,.key,.illus){grid-column:1}
+ #folio:not(.single) .plate.beside .key{align-self:end}
+ #folio:not(.single) .plate.beside .ptitle:before,#folio:not(.single) .plate.beside .ptitle:after{display:none}
+ #folio:not(.single) .plate.beside .ptitle span{-webkit-line-clamp:3;letter-spacing:.1em}
+ #folio:not(.single) .coverx .ptitle{justify-content:center}
+}
+
+/* Calibri is drawn smaller than most faces at the same size: this evens the lettering out. The title faces and the drawings keep their own size. */
+#folio,dialog.fdlg{font-size-adjust:.495}
+#folio :is(.logotype,.trial,h1,.story,.q,.pfig,svg,.mark),dialog.fdlg h2{font-size-adjust:none}
+/* Calibri has one bold */
+#folio[data-font="0"] .weights{display:none}
+
+/* the reading of a variance: why, so what, now what, each run in under its own word */
+#folio .bodycopy .rn{display:block}
+#folio .bodycopy .rn+.rn{margin-top:.42em}
+#folio .bodycopy .rn b{font-weight:700;color:var(--red);margin-right:.15em}
+/* the reading is what the page is for: its headline gives it room */
+#folio:not(.single) .page:has(.notes) .story{font-size:calc(.74 * var(--headline-size))}
+#folio:not(.single) .page.lean .ledger .ln:nth-child(n+5):not(.also),#folio:not(.single) .page.lean .ledger:has(.also) .ln:nth-child(n+3):not(.also),#folio:not(.single) .page.lean .pinrow{display:none}
+#folio:not(.single) .page.lean .ledger .ln:not(.also) .nt{display:none}
+#folio:not(.single) .page:has(.notes) .bodycopy{line-height:1.4;max-width:none}
+@media(min-width:640px) and (max-width:899px){
+ #folio:not(.single){--leaf:53.5cqw}
+ #folio:not(.single) .desk{max-width:min(96vw,max(760px,calc((100svh - var(--chrome)) * 1.8692)))}
+}
+/* the cover and the contents show the drawing without its lettering, so no pencil mark either */
+#folio :is(.emblem,.thumb) .pm,dialog.fdlg .thumb .pm{display:none}
+#folio :is(.duo,.tale,.proofs){display:contents}
+/* ---------- two landscape pages ----------
+   The open book runs nearly from edge to edge: 3.2 to 1 in a short window, and up to 2.8 to 1 where the window has the height to spare. Its width asks only that
+   the book and the row under it stand in the window; --chrome (trim() in folio.js) is everything on the first screen but the book. What stood in a column now stands side by side. */
+@media(min-width:1000px){
+ #folio:not(.single){--land:1;--leaf:clamp(30.6cqw,calc(100svh - var(--chrome)),35cqw);--u:.612cqw}
+ #folio:not(.single) .desk{max-width:min(98.6vw,2200px,max(980px,calc((100svh - 78px) * 3.268)))}
+ #folio:not(.single) .stage{padding:12px 1.04cqw 0}
+ #folio:not(.single) .under{margin-inline:1.04cqw}
+ #folio:not(.single) :is(.header,.settings,.pitch,.readline){margin-inline:min(1.04cqw,calc((100cqw - min(97vw,1040px)) / 2))}
+ #folio:not(.single) .page{padding:calc(3*var(--u)) calc(4.4*var(--u)) calc(1.6*var(--u)) calc(4.8*var(--u))}
+ #folio:not(.single) .ribbon{right:calc(4.4*var(--u));width:calc(4.4*var(--u));height:calc(6.6*var(--u))}
+ #folio:not(.single) .running{margin-right:calc(6*var(--u))}
+ #folio:not(.single) .page .duo{display:grid;grid-template-columns:minmax(0,1.66fr) minmax(0,1fr);column-gap:calc(2.8*var(--u));align-items:start;margin-top:calc(1.4*var(--u))}
+ #folio:not(.single) .page :is(.tale,.proofs){display:flex;flex-direction:column;min-width:0}
+ #folio:not(.single) .page .proofs{border-left:1px solid var(--rule,#0002);padding-left:calc(3*var(--u));margin-top:calc(1.4*var(--u))}
+ #folio:not(.single) .page .duo .story{margin:0}
+ #folio:not(.single) .page:has(.notes) .duo .story{font-size:calc(.67 * var(--headline-size))}
+ #folio:not(.single) .page .duo .bodycopy.notes{line-height:1.34;margin-top:calc(1.1*var(--u))}
+ #folio:not(.single) .page .duo .ledger .ln{padding:calc(.5*var(--u)) 0;gap:8px}
+ #folio:not(.single) .page .duo .ledger{margin-top:0;border-top:0}
+ #folio:not(.single) .page .duo .ledger .ln:first-child{padding-top:0}
+ #folio:not(.single) .page .duo .bodycopy{font-size:clamp(13.5px,calc(1.9*var(--u)),19px)}
+ #folio:not(.single) .page .duo .challenge{margin-top:calc(1.6*var(--u));display:flex;flex-direction:column;gap:calc(1*var(--u))}
+ #folio:not(.single) .page .duo .seg button{min-height:32px;padding-inline:6px;white-space:normal;font-size:12.5px;line-height:1.15}
+ #folio:not(.single) .page.lite :is(.ledger .ln:not(.also) .nt,.pinrow){display:none}
+ #folio:not(.single) .pagefoot{margin-top:auto}
+ #folio:not(.single) .plate{padding:calc(3.6*var(--u)) calc(4.4*var(--u)) calc(3*var(--u))}
+ #folio:not(.single) .plate.beside{grid-template-columns:minmax(0,.36fr) minmax(0,1fr)}
+ #folio:not(.single) .plate.strip{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;column-gap:calc(2.6*var(--u));text-align:left;justify-items:start}
+ #folio:not(.single) .plate.strip .pfig{grid-column:1;grid-row:1 / 3;margin:0;align-self:center;font-size:calc(7*var(--u))}
+ #folio:not(.single) .plate.strip .ptitle{grid-column:2;grid-row:1;align-self:end;margin:0}
+ #folio:not(.single) .plate.strip .ptitle:before,#folio:not(.single) .plate.strip .ptitle:after{display:none}
+ #folio:not(.single) .plate.strip .herocap{grid-column:2;grid-row:2;margin:0;align-self:start}
+ #folio:not(.single) .plate.strip .art{grid-column:1 / -1;grid-row:3;width:100%;height:100%;padding:calc(1.2*var(--u)) 0 calc(.6*var(--u))}
+ #folio:not(.single) .plate.strip :is(.key,.illus){grid-column:1 / -1;justify-self:center;text-align:center;margin:0}
+}
+
+/* the bank's logo, then the app's name, read as one phrase: a word space between them and both on one baseline (the logo's own is 68.66 of its 87.34 down) */
+#folio .header .lockup{--h:36px;display:flex;align-items:baseline;gap:7px;flex:none}
+#folio .header .house{display:block;height:var(--h);width:auto;aspect-ratio:300/87.34;flex:none;overflow:visible}
+#folio:not(.single) .header .lockup .logotype,#folio .header .lockup .logotype{position:relative;top:calc(var(--h) * -.214);font-size:33px;line-height:1}
+@container desk (max-width:860px){#folio .header .lockup{--h:28px;gap:5px}#folio:not(.single) .header .lockup .logotype,#folio .header .lockup .logotype{font-size:26px}}
+@container desk (max-width:780px){#folio .header{gap:10px}#folio .header .divider{display:none}#folio .header .lockup{--h:23px;flex-direction:column;align-items:flex-start;gap:3px}#folio:not(.single) .header .lockup .logotype,#folio .header .lockup .logotype{font-size:20px;top:0}}
+@container desk (max-width:614px){#folio .header{gap:4px}#folio .header .lockup{--h:19px}#folio .header .lockup .logotype,#folio:not(.single) .header .lockup .logotype{font-size:17px}}
+/* Sightline's own mark: two peaks and a line of sight, standing on the name's baseline. The name beside it keeps the logo's lettering whatever title typeface the book is set in. */
+#folio .header .lockup .logotype{font-family:Calibri,Carlito,Arial,sans-serif;font-weight:700;letter-spacing:-.02em;font-size-adjust:none}
+#folio .header .peaks{display:inline-block;height:.92em;width:auto;aspect-ratio:105/104;vertical-align:baseline;margin-right:.17em;overflow:visible}
+#folio .header .peaks path:last-child{fill:var(--cta)}
+@container desk (max-width:380px){#folio .header .lockup .logotype,#folio:not(.single) .header .lockup .logotype{font-size:16px}}
+
+/* the comparison for the whole book, at the end of the line that says how the file was read */
+#folio .readline .against{display:flex;align-items:center;gap:10px;margin-left:auto}
+#folio .readline .against .seg{flex-wrap:nowrap;gap:0;margin:0;border-color:var(--dl2);background:none}
+#folio .readline .against .seg button{flex:none;min-height:32px;min-width:52px;padding:2px 12px;color:var(--dk);text-decoration:none;text-align:center;font-size:14px;line-height:1.2;box-shadow:-1px 0 0 var(--dl2)}
+#folio .readline .against .seg button:hover{background:var(--dh)}
+#folio .readline .against .seg button[aria-pressed=true]{background:var(--pill);color:var(--pilli);font-weight:700}
+#folio .readline .against .seg button[aria-disabled=true]{opacity:.5;cursor:not-allowed}
+#folio.single .readline .against{margin-left:0;flex-basis:100%}
+#folio.single .readline .against .seg{flex:1}
+#folio.single .readline .against .seg button{flex:1;min-height:44px;min-width:0;padding-inline:6px}
+@container desk (max-width:1080px){#folio:not(.single) .readline .against .seg button{min-width:0;padding-inline:8px;font-size:13px}#folio:not(.single) .readline .against{gap:7px}}
+
+/* ---------- the screens snap ----------
+   The book is one screen and the full report starts the next. Inside the report the page scrolls freely. A window too short for the toolbar and the book
+   together gets a stop at the book itself (.tall). snaps() in folio.js sets both classes; phones and the single page scroll as usual. */
+html.snaps{scroll-snap-type:y mandatory}
+html.snaps.gliding{scroll-snap-type:none}
+#folio .leaf.closing .flap.reverse>*{flex:1}
+#folio .leaf.closing .flap.front{box-shadow:0 0 0 1px #0a1d30,0 3px 8px #0a162666,0 20px 44px #0a162680}
+/* a strip above the book (a notice, an earlier report) stays in reach */
+html.snaps #folio{scroll-snap-align:start;scroll-margin-top:400px;min-height:100svh;margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between}
+html.snaps #folio>.desk{width:100%;flex:none}
+html.snaps.tall #folio .stage{scroll-snap-align:start}
+html.snaps #paper{scroll-snap-align:start}
+html.snaps .snapend{scroll-snap-align:end}
+.snapend{height:0;scroll-margin-bottom:200px}
+@media print{html.snaps{scroll-snap-type:none}html.snaps #folio{min-height:0}}
+
+/* the marks again, on the cover and at the head of the full report: the same proportions as the toolbar, from one height */
+.lockup.set{--h:40px;display:inline-flex;align-items:baseline;gap:calc(var(--h)*.2);color:inherit}
+.lockup.set .house{display:block;height:var(--h);width:auto;aspect-ratio:300/87.34;flex:none;overflow:visible}
+.lockup.set .logotype{position:relative;top:calc(var(--h)*-.214);font:700 calc(var(--h)*.917)/1 Calibri,Carlito,Arial,sans-serif;letter-spacing:-.02em;font-size-adjust:none;white-space:nowrap}
+.lockup.set .peaks{display:inline-block;height:.92em;width:auto;aspect-ratio:105/104;vertical-align:baseline;margin-right:.17em;overflow:visible}
+#folio .coverx>div{position:relative;z-index:1}
+#folio .coverx .lockup{--h:calc(5.4*var(--u));color:#fff}
+#folio .coverx .lockup .house path:first-child,#folio .coverx .lockup .peaks path:last-child{fill:#5cb1ea}
+#folio .coverx .cmid{display:flex;flex-direction:column;align-items:center;width:100%}
+#folio .coverx h1{margin-top:0}
+#folio .coverx .crule{display:block;width:calc(9*var(--u));height:1px;background:#80bae2;margin:calc(2.4*var(--u)) 0 calc(2*var(--u))}
+#folio .coverx .csub{margin:0;font:400 calc(2.75*var(--u))/1.3 Calibri,Carlito,sans-serif;letter-spacing:.02em;color:#d5e6f5;text-wrap:balance}
+#folio .coverx .cfoot{display:flex;flex-direction:column;align-items:center}
+/* the peaks pressed into the cloth, barely there */
+#folio .coverx>.deboss{position:absolute;z-index:0;inset:0;overflow:hidden;border-radius:inherit;color:#fff;opacity:.045;pointer-events:none}
+#folio .coverx .deboss .peaks{position:absolute;height:92%;width:auto;aspect-ratio:105/104;right:-7%;bottom:-1px}
+#folio.single .coverx .lockup{--h:clamp(26px,8cqw,44px)}
+#folio.single .coverx .cmid{padding:34px 0}
+#folio.single .coverx .crule{width:72px;margin:18px 0 14px}
+#folio.single .coverx .csub{font-size:clamp(16px,4.4cqw,22px)}
+.paper .mast{display:flex;margin:0 0 26px;padding-bottom:18px;border-bottom:1px solid var(--line);color:#0e2841}
+.paper .mast:empty{display:none}
+.paper .mast .lockup{--h:clamp(28px,7vw,44px)}
+.paper .mast .peaks path:last-child{fill:#0074c4}
+body[data-mood="dark"] .paper .mast .peaks path:last-child{fill:#2f97e3}
+body[data-mood="dark"] .paper .mast{color:#f2f2f2}
+@media print{body .paper .mast{color:#0e2841}}
+
+/* a phrase stays on one line while it fits; a form name or a date always does */
+#folio .coverx .phr{display:inline-block;max-width:100%}
+#folio .coverx .keep{white-space:nowrap}
+#folio .coverx .byline.by{color:#d5e6f5;margin-bottom:.3em}
+/* the contents: the page's subject, what it found, and its number */
+#folio .tocline .tl{display:grid;gap:1px;min-width:0}
+#folio .tocline .tl b{font:700 1.1em/1.25 var(--face);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#folio .tocline .tl small{font-size:13px;line-height:1.3;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#folio .tocline .ix{font-size:15px;color:var(--red)}
+#folio .howread .hownotes{margin:3% 0 0;padding:0 0 0 1.1em;font-size:clamp(13px,calc(1.35*var(--u)),14.5px);line-height:1.4;color:var(--mute)}
+#folio .howread .hownotes li+li{margin-top:4px}
+#folio .pagefoot .openq{font-size:13px;color:var(--mute);align-self:center}
+#folio.single .toc2{margin-top:14px}
+#folio:not(.single) .page.two .tocline>span.tl:nth-child(2){display:grid;overflow:visible}
+/* two narrow columns: the subjects alone, whole */
+@container desk (max-width:1100px){#folio:not(.single) .tocline .tl small{display:none}#folio:not(.single) .tocline .tl b{white-space:normal}}
+#folio.single .reading :is(.howread,.toc2){scroll-margin-top:16px}
+@container desk (max-width:900px){#folio:not(.single) .tocline{grid-template-columns:minmax(0,1fr) auto}#folio:not(.single) .tocline .thumb{display:none}}
+
+/* ---------- the desk: wood behind the book only, from under the toolbar to just above the Contents row. Pale wood in light mode, gray in dark (index.html #fBack, wood() in folio.js) ---------- */
+#folio .header .back{min-height:44px;gap:6px;font-size:clamp(13px,1.3cqw,14.5px);opacity:.92}
+#folio .header .back[aria-pressed=true]{color:var(--gold);opacity:1}
+#folio .header .back+.mood{margin-left:-6px}
+/* air between the book and the row of page buttons */
+#folio .stage{padding-bottom:clamp(28px,2.9cqw,42px)!important}
+#folio .under{min-height:64px;padding-top:6px}
+@media(max-height:710px){#folio .fullnote{padding:0}}
+@media(max-height:660px){#folio .stage{padding-bottom:26px!important}#folio .under{min-height:50px;padding-top:0}}
+@media(max-width:640px){#folio .header .back{display:none}}
+@media screen and (min-width:641px){
+ #folio .stage:before{content:"";position:absolute;z-index:-2;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);opacity:0;pointer-events:none;transition:opacity .5s ease}
+ body:not([data-mood="dark"]) #folio.wooden .stage:before{opacity:1;background:linear-gradient(#3b2a1457,#3b2a1400 9px),linear-gradient(0deg,#3b2a1440,#3b2a1400 5px),radial-gradient(ellipse 75vw 460px at 50% 230px,#fff6e63d,#4a321818),var(--wood) 50% 0/max(100vw,1300px) auto}
+ body[data-mood="dark"] #folio.wooden .stage:before{opacity:1;background:linear-gradient(#0009,#0000 10px),linear-gradient(0deg,#0008,#0000 5px),radial-gradient(ellipse 75vw 460px at 50% 230px,#ffffff1f,#ffffff08),var(--wood-dark) 50% 0/max(100vw,1300px) auto}
+ body[data-mood="dark"] #folio.wooden .binding{box-shadow:0 2px 1px #0009,0 4px 6px #000a,0 8px 14px #0007}
+ /* a closer shadow, so it falls on the wood and not past its edge */
+ body:not([data-mood="dark"]) #folio.wooden .binding{box-shadow:0 2px 1px #0a16265e,0 5px 6px #0a162696,0 9px 14px #1c120866,0 12px 24px #1c12083d}
+}
+@container desk (max-width:1080px){#folio .header :is(.single,.back) span{display:none}#folio .header :is(.single,.back){min-width:44px;justify-content:center}#folio .header .divider{display:none}}
+/* the sample tag takes room of its own */
+@container desk (max-width:1330px){#folio.sampling .header :is(.single,.back) span{display:none}#folio.sampling .header :is(.single,.back){min-width:44px;justify-content:center}#folio.sampling .header .divider{display:none}}
+@container desk (max-width:1120px){#folio.sampling .header .sampletag{display:none}}
+@container desk (max-width:860px){#folio .header{gap:6px}}
+@media(prefers-reduced-motion:reduce){#folio .stage:before{transition:none}}
+
+/* the same wood as a slim border round the full report: #folio.wooden switches it with the desk */
+@media screen and (min-width:641px){
+ #folio.wooden~.paper{--rim:clamp(14.3px,1.65vw,24.2px);max-width:min(1040px,calc(100% - var(--rim)*2 - 4px));margin-top:calc(var(--rim)*2);scroll-margin-top:var(--rim);box-shadow:0 0 0 1px #2a1c0c40,0 2px 7px #1c120873}
+ #folio.wooden~.paper:after{content:"";position:absolute;z-index:-1;inset:calc(var(--rim)*-1);border-radius:3px;pointer-events:none;background:var(--wood) 50% 0/1500px auto;box-shadow:inset 0 0 0 1px #3b2a1447,inset 0 1px 0 1px #fff8,0 1px 2px #1c120859,0 14px 34px -10px #1c120866}
+ body[data-mood="dark"] #folio.wooden~.paper{box-shadow:0 0 0 1px #0009,0 2px 8px #000b}
+ body[data-mood="dark"] #folio.wooden~.paper:after{background:linear-gradient(#ffffff12,#ffffff12),var(--wood-dark) 50% 0/1500px auto;box-shadow:inset 0 0 0 1px #0008,inset 0 1px 0 1px #ffffff1f,0 1px 2px #000a,0 14px 34px -10px #000c}
+}
+/* the outside of the closed book */
+#folio .coverx.jacket{justify-content:center}
+#folio .coverx.jacket .lockup{--h:min(calc(8.4*var(--u)),5cqw)}
+#folio.single .coverx.jacket .lockup{--h:clamp(34px,10.4cqw,60px)}
+#folio .coverx.jacket .crule{margin:calc(3.6*var(--u)) 0 calc(2.2*var(--u))}
+#folio .coverx.jacket .byline{margin:0}
+#folio.unread .volume{opacity:0}
+
+/* ---------- a phone held sideways ----------
+   There is width but hardly any height. The book takes the whole width and stands a little taller than the window, so its lettering, the note and its arrow can be read;
+   the figure and its title share one line over the drawing. */
+@media screen and (min-width:640px) and (max-width:999px) and (max-height:480px){
+ #folio:not(.single){--low:1;--leaf:50cqw}
+ #folio:not(.single) .desk{max-width:min(98vw,1000px)}
+ #folio:not(.single) .plate{padding:calc(3*var(--u)) calc(3.4*var(--u)) calc(2.4*var(--u))}
+ #folio:not(.single) .plate.strip{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;column-gap:calc(2.4*var(--u));text-align:left;justify-items:start}
+ #folio:not(.single) .plate.strip .pfig{grid-column:1;grid-row:1 / 3;margin:0;align-self:center;font-size:calc(6.4*var(--u))}
+ #folio:not(.single) .plate.strip .ptitle{grid-column:2;grid-row:1;align-self:end;margin:0}
+ #folio:not(.single) .plate.strip .ptitle:before,#folio:not(.single) .plate.strip .ptitle:after{display:none}
+ #folio:not(.single) .plate.strip .herocap{grid-column:2;grid-row:2;margin:0;align-self:start}
+ #folio:not(.single) .plate.strip .art{grid-column:1 / -1;grid-row:3;width:100%;height:100%;padding:calc(1*var(--u)) 0 calc(.6*var(--u))}
+ #folio:not(.single) .plate.strip :is(.key,.illus){grid-column:1 / -1;justify-self:center;text-align:center;margin:0}
+}
+@media screen and (min-width:640px) and (max-width:779px) and (max-height:480px){#folio:not(.single){--leaf:58cqw}}
+/* only the top of the closed book shows on a sideways phone, so its name stands there */
+@media screen and (min-width:640px) and (max-width:999px) and (max-height:480px){#folio:not(.single) .coverx.jacket{justify-content:flex-start;padding-top:calc(9*var(--u))}}
+
+/* ---------- the numbers behind a finding: a dialog as wide as its table, over a softly blurred page ---------- */
+dialog.fdlg#sNumbers{width:fit-content;min-width:min(520px,calc(100vw - 24px));max-width:min(1040px,calc(100vw - 24px));height:fit-content;overflow:hidden;background:var(--paper)}
+#sNumbers[open]{display:flex}
+#sNumbers .insert{flex:1;min-width:0;min-height:0;gap:12px;padding-bottom:22px}
+#sNumbers .insert>.numwrap{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+#sNumbers .numhead{display:grid;gap:5px;contain:inline-size}
+#sNumbers .small{min-height:0}
+body.folio-on #sNumbers::backdrop,#sNumbers::backdrop{background:#0a162647;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.fnum{border-collapse:separate;border-spacing:0;width:100%;font:400 14px/1.35 var(--num);font-variant-numeric:tabular-nums;color:var(--ink)}
+.fnum :is(th,td){padding:9px 0 9px 26px;border-bottom:1px solid var(--line);text-align:left;font-weight:400;white-space:nowrap}
+.fnum :is(th,td):first-child{padding-left:0;white-space:normal;min-width:150px;max-width:340px;position:sticky;left:0;background:var(--paper);z-index:1}
+.fnum .n{text-align:right}
+.fnum thead th{position:sticky;top:0;background:var(--paper);color:var(--mute);font-weight:700;font-size:13px;border-bottom-color:var(--mute);vertical-align:bottom;white-space:normal;min-width:62px;max-width:128px;z-index:2}
+.fnum thead th:first-child{z-index:3}
+.fnum tbody tr:hover>*{background:var(--wash)}
+@media(max-width:640px){#sNumbers .insert{padding-inline:16px}.fnum{font-size:13px}.fnum :is(th,td){padding-left:14px}.fnum :is(th,td):first-child{min-width:112px;max-width:42vw}}
+/* a phone on its side: the table gets the height */
+@media(max-height:480px){dialog.fdlg#sNumbers{max-height:95dvh}#sNumbers .insert{position:relative;padding-top:12px;padding-bottom:10px;gap:8px}#sNumbers .insert-head{position:absolute;top:4px;right:clamp(19px,5vw,35px);border:0;padding:0;z-index:4}#sNumbers .insert-head .caps{display:none}#sNumbers .numhead{padding-right:44px;gap:2px}#sNumbers h2{font-size:22px}.fnum :is(th,td){padding-block:6px}.fnum thead th{min-width:84px}}
+
+/* ---------- the focus sheet: what the reader wants out of the report ---------- */
+#sFocus{width:min(690px,calc(100vw - 24px));height:fit-content;max-height:calc(100dvh - 24px)}
+#sFocus .insert{gap:11px;padding-top:10px;padding-bottom:0}
+#sFocus #fcNoteBox b{font-size:14px;margin-right:4px}
+#sFocus fieldset{border:0;margin:0;padding:0;min-width:0}
+#sFocus legend{padding:0 0 7px;font:600 14px/1.3 var(--print);color:var(--ink)}
+#sFocus legend span{font-weight:400;font-size:13px;color:var(--mute);margin-left:4px}
+#sFocus form.busy fieldset,#sFocus form.busy #fcNoteBox{opacity:.45;pointer-events:none}
+#sFocus .fcvs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#sFocus .fcopt{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:9px 12px;border:1px solid var(--edge);border-radius:5px;background:var(--field);cursor:pointer}
+#sFocus .fcopt input{flex:none;margin:2px 0 0;width:17px;height:17px;accent-color:var(--red)}
+#sFocus .fcopt b{display:block;font:600 15px/1.3 var(--print);color:var(--ink)}
+#sFocus .fcopt small{display:block;margin-top:1px;font:400 13px/1.35 var(--print);color:var(--mute)}
+#sFocus .fcopt:hover{border-color:var(--red)}
+#sFocus .fcopt:has(input:checked){border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+#sFocus .fcopt.off{cursor:not-allowed;background:none;border-style:dashed}
+#sFocus .fcopt.off b{color:var(--mute)}
+#sFocus .fcopt.off:hover{border-color:var(--edge)}
+#sFocus .fcon{display:flex;flex-wrap:wrap;gap:7px}
+#sFocus .fcchip{position:relative;display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border:1px solid var(--edge);border-radius:99px;background:var(--field);color:var(--ink);font:500 14px var(--print);cursor:pointer}
+#sFocus .fcchip input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#sFocus .fcchip:hover{border-color:var(--red)}
+#sFocus .fcchip:has(input:checked){background:var(--ink);border-color:var(--ink);color:var(--paper)}
+#sFocus .fcchip:has(input:focus-visible),#sFocus .fcopt:has(input:focus-visible){outline:2px solid var(--red);outline-offset:2px}
+#sFocus .fcchip input:focus-visible,#sFocus .fcopt input:focus-visible{outline:none}
+#sFocus #fcNote{font:400 16px/1.35 var(--print);color:var(--ink);border:1px solid var(--edge);border-radius:4px;padding:9px 10px;background:var(--field);width:100%}
+/* the button stays in reach on a short screen */
+#sFocus .row{position:sticky;bottom:0;z-index:1;flex-wrap:nowrap;justify-content:space-between;gap:16px;margin:0 calc(-1*clamp(19px,5vw,35px));padding:9px clamp(19px,5vw,35px);border-top:1px solid var(--line);background:var(--wash)}
+@media(max-height:460px){#sFocus .insert{gap:8px;padding-top:4px}#sFocus h2{font-size:23px}#sFocus form{gap:9px}#sFocus .fcvs{gap:6px}#sFocus .fcopt{padding:6px 10px}#sFocus .row .small{min-height:0}}
+#sFocus .row .small{flex:1;min-height:2.6em;display:flex;align-items:center}
+#sFocus .row .primary{flex:none}
+#folio .readline .focusb{white-space:nowrap}
+#folio .readline .focusb b{font-weight:600}
+/* the read line keeps to one row beside the comparison switch where a book opens flat */
+@container desk (max-width:1300px){#folio:not(.single) .readline{column-gap:7px;font-size:13px}#folio:not(.single) .readline .against{gap:8px}#folio:not(.single) .readline .against .seg button{min-width:0;padding-inline:9px;font-size:13px}}
+@media(max-width:520px){#sFocus .fcvs{grid-template-columns:1fr;gap:6px}#sFocus .fcchip{min-height:44px}#sFocus .row{flex-wrap:wrap}#sFocus .row .primary{width:100%}}
+@media(forced-colors:active){#sFocus .fcchip:has(input:checked){outline:3px solid Highlight}}
+
+/* ---------- Edit with Claude: the button over a section, the right-click menu and the sheet ---------- */
+.ceb{position:fixed;z-index:30;display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 13px;border:0;border-radius:99px;background:#0e2841;color:#fff;font:600 14px/1 var(--sans);box-shadow:0 3px 12px #0a162640;white-space:nowrap}
+.ceb[hidden],.cemenu[hidden]{display:none}
+.ceb .ic,.cemenu .ic{width:14px;height:14px;flex:none}
+.ceb:hover{background:#1c4a74}
+.ceb:focus-visible,.cemenu button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cemenu{position:fixed;z-index:40;min-width:214px;padding:5px;border:1px solid var(--rule);border-radius:9px;background:var(--paper);color:var(--ink);box-shadow:0 8px 28px #0a162638}
+.cemenu button{display:flex;align-items:center;gap:9px;width:100%;min-height:36px;padding:0 11px;border:0;border-radius:6px;background:none;font:500 15px/1.2 var(--sans);text-align:left}
+.cemenu button:first-child{font-weight:700}
+.cemenu button:hover,.cemenu button:focus{background:var(--soft)}
+dialog.fdlg#sCE{width:min(860px,calc(100vw - 24px));max-width:none;height:fit-content;max-height:92dvh}
+#sCE .insert{gap:11px;padding-bottom:0}
+#sCE h2{margin:0;font-size:25px}
+#sCE #ceBody{display:grid;gap:18px}
+#sCE #ceBody.two{grid-template-columns:1fr 1.15fr}
+#sCE .cecol{min-width:0}
+#sCE .cecol h3{margin:0 0 6px;font:600 14px/1.3 var(--print);color:var(--mute)}
+#sCE .cecol p,#sCE .cecol li{margin:0 0 8px;font:400 16px/1.45 var(--print);color:var(--ink)}
+#sCE .cecol ul{margin:0;padding-left:20px}
+#sCE .cecol .ceh{font-weight:700;font-size:18px;line-height:1.3}
+#sCE textarea{display:block;width:100%;margin:0 0 8px;padding:9px 10px;border:1px solid var(--red);border-radius:4px;background:var(--field);color:var(--ink);font:400 16px/1.45 var(--print);resize:vertical;field-sizing:content;max-height:260px}
+#sCE #ceForm{display:grid;grid-template-columns:1fr auto;gap:9px 10px;align-items:center}
+#sCE #ceForm[hidden],#sCE #ceOff[hidden],#sCE [hidden]{display:none}
+#sCE #ceQuick{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:7px}
+#sCE .ceq{min-height:36px;padding:0 12px;border:1px solid var(--edge);border-radius:99px;background:var(--field);color:var(--ink);font:500 14px var(--print)}
+#sCE .ceq:hover{border-color:var(--red)}
+#sCE #ceAsk{width:100%;min-height:42px;padding:8px 11px;border:1px solid var(--edge);border-radius:4px;background:var(--field);color:var(--ink);font:400 16px/1.35 var(--print)}
+#sCE #ceForm .row{margin:0;padding:0;border:0}
+#sCE .chk{margin:0}
+#sCE .small{min-height:0;margin:0}
+#sCE.busy #ceBody,#sCE.busy #ceQuick,#sCE.busy #ceScope,#sCE.busy .foot{opacity:.45;pointer-events:none}
+#sCE .row.foot{border-top:1px solid var(--line);position:sticky;bottom:0;z-index:2;margin:0 calc(-1*clamp(19px,5vw,35px));padding:9px clamp(19px,5vw,35px);background:var(--wash)}
+@media(max-height:460px){#sCE .row.foot{position:static}#sCE .insert{gap:8px;padding-top:4px}#sCE h2{font-size:22px}}
+#sCE .fill{flex:1}
+.toast .undo{margin-left:8px;border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;min-height:32px}
+@media(max-width:640px){#sCE #ceBody.two{grid-template-columns:1fr}#sCE #ceForm{grid-template-columns:1fr}#sCE #ceForm .row button{width:100%}#sCE .ceq{min-height:40px}.ceb{min-height:40px}}
+@media print{.ceb,.cemenu{display:none!important}}
+
+/* ---------- a published report: to read and to ask about ---------- */
+.lk.only{display:none}
+.askon{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:0 0 8px;font-weight:600}
+.askon[hidden]{display:none}
+.pubwarn{border-left:3px solid #c0392b;padding:6px 12px}
+#takeAll{min-height:150px;font:400 14px/1.5 var(--sans)}
+.published .lk.only{display:block}
+.published :is(.bar,.hero,.tag,.owned,.errbar,.pen,.hidecl,#clBar,#rstrip,#filters button,#dNew,#dEdit,#dExport,#fMine,#fPasteTop,#fEdit,#fExport,#fTray,#fPitch,#fRead,.flagx,.openq,.pinrow,.askbox,.focusb,.sv,#file){display:none!important}
+.published #clOff>:not(.lk),.published #clOn>:not(.lk){display:none!important}
+.published #title{pointer-events:none;border-color:transparent;background:none}
+.published #by{pointer-events:none;border:0;background:none}
+.published.noby .byrow :is(.byl,input){display:none}
+.published #ftools .ask{background:#0e2841;color:#fff;border-radius:4px;padding-inline:16px}
+.published #ftools .ask:hover{background:#1c4a74}
+
+/* the other plain text: where the pointer is, a faint line says it can be edited; a figure that does not match has a red one */
+#folio [data-fid="__text"]:hover,#folio [data-ce]:hover{outline:1px dashed color-mix(in srgb,currentColor 45%,transparent);outline-offset:3px;border-radius:2px}
+#folio [data-fid="__text"][contenteditable]{-webkit-line-clamp:none;user-select:text}
+body[data-edit] .labbad,#folio .labbad{text-decoration:underline wavy #c0392b;text-decoration-thickness:1.5px;text-underline-offset:4px}
+#fRestBox{margin:4px 0 10px}#fRestBox summary{cursor:pointer;font-weight:600;padding:8px 0}#fRestBox[hidden]{display:none}#fRest{display:grid;gap:10px}#ceQuick.few .ceq:nth-child(n+3){display:none}
+.byl{white-space:nowrap}
+@media print{.labbad{text-decoration:none!important}}
+/* who wrote the comment beside the ringed figure */
+#folio .plate .illus.clm{font:italic 400 12.5px/1.35 var(--print);letter-spacing:0;text-transform:none}

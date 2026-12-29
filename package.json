@@ -1,0 +1,33 @@
+{
+  "name": "sightline",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sightline: a canvas for building and refining the story in a bank's numbers. Next.js app for Azure App Service.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "npm run shell && next dev -H 127.0.0.1",
+    "shell": "node scripts/build-shell.mjs",
+    "prebuild": "node scripts/build-shell.mjs",
+    "build": "next build",
+    "postbuild": "node scripts/finish-build.mjs",
+    "start": "node start.js",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/server.test.mjs",
+    "package": "npm run build && node scripts/package.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/foundry-sdk": "^1.2.3",
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@azure/identity": "^4.14.1",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "typescript": "^7.1.2"
+  }
+}
