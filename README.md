@@ -145,12 +145,12 @@ All settings are environment variables. Use `.env.local` on a computer, and **Se
 
 ## Server routes
 
-The page is the only intended caller. `/api/claude` and `/api/store` need a signed-in user and the header `x-sightline: 1`, which another website cannot add to a request.
+The page is the only intended caller. `/api/claude` and `/api/store` need a signed-in user and the header `x-sightline: 1`, which another website cannot add to a request. The page also sends `x-sightline-user` with the id from `/api/status`. If someone else has signed in since the page opened, the server answers 401 and nothing is saved to the wrong account.
 
 | Route | Method | Request | Reply |
 |---|---|---|---|
 | `/api/health` | GET | | `{"ok":true}` |
-| `/api/status` | GET | | `{"app":"sightline","signedIn":true,"claude":true,"claudeConfigured":true}` |
+| `/api/status` | GET | | `{"app":"sightline","signedIn":true,"user":"<opaque id>","claude":true,"claudeConfigured":true}` |
 | `/api/claude` | POST | `{"prompt":"...","json":false,"images":[]}` | `{"text":"..."}`, or `{"json":...}` when `json` is true |
 | `/api/store` | GET | | `{"docs":[{"id":"...","data":{}}]}` |
 | `/api/store/{id}` | PUT | The document, a JSON object | `{"ok":true}` |
@@ -169,7 +169,7 @@ curl -s http://localhost:3000/api/claude \
 | Status | Code | Meaning |
 |---|---|---|
 | 400 | `bad_request`, `invalid_argument`, `image_rejected` | The request, the document id or the picture is not valid |
-| 401 | `session_expired` | Nobody is signed in |
+| 401 | `session_expired` | Nobody is signed in, or not the person who opened the page |
 | 403 | `not_allowed` | The `x-sightline` header is missing |
 | 413 | `too_large` | Over a size limit |
 | 422 | `refused` | Claude declined the request |
@@ -213,7 +213,7 @@ npm test            # needs a build first; uses a stand-in for Claude, so no key
 
 ## Known limits
 
-- **On a browser that two people share, saved reports can pass from one to the other.** The page also keeps recent reports in the browser. When a second person signs in to Sightline in the same browser profile, those reports show there and are saved to the second person's account. Until this is fixed, each person needs their own browser profile, or must clear the site's data before another person signs in.
+- On a browser that two people share, each person sees and saves only their own reports. The browser keeps a copy of the last signed-in person's reports until someone else signs in, so on a shared computer use separate browser profiles or clear the site's data. If a report says **Not saved on the server**, press Retry before another person signs in, because that browser copy is then removed.
 - Each user keeps the 12 newest reports. Older ones are deleted from the server without a warning.
 - If the same report is open in two windows, the last save wins.
 - The limit on Claude requests is counted in memory. With several instances, each one counts separately, and a restart sets the count to zero.
